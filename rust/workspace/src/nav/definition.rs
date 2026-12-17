@@ -74,11 +74,11 @@ impl<'a> Nav<'a> {
             k if is_class(k) => self.original_class(&self.class_name(node), strict)?,
             "ConstructorCallExpression" => self.method_from_call(node)?.map(|c| c.def),
             "DeclarationExpression" => {
-                let left = self.child(node, 0).ok_or(Fallback(line!()))?;
+                let left = self.child(node, 0).ok_or(Unanswered(line!()))?;
                 if self.kind(left) == "VariableExpression" {
                     let origin = self
                         .fact(left, "originType")
-                        .ok_or(Fallback(line!()))?
+                        .ok_or(Unanswered(line!()))?
                         .to_owned();
                     self.original_class(&origin, strict)?
                 } else {
@@ -86,7 +86,10 @@ impl<'a> Nav<'a> {
                 }
             }
             "ClassExpression" => {
-                let t = self.fact(node, "type").ok_or(Fallback(line!()))?.to_owned();
+                let t = self
+                    .fact(node, "type")
+                    .ok_or(Unanswered(line!()))?
+                    .to_owned();
                 self.original_class(&t, strict)?
             }
             "ImportNode" => match self.fact(node, "importType") {
@@ -119,11 +122,11 @@ impl<'a> Nav<'a> {
                 }
                 _ => return Ok(None),
             }
-            .ok_or(Fallback(line!()))?
+            .ok_or(Unanswered(line!()))?
             .to_owned(),
             Def::Backing(p) => self
                 .fact(*p, "originType")
-                .ok_or(Fallback(line!()))?
+                .ok_or(Unanswered(line!()))?
                 .to_owned(),
             Def::Unplaced(Unplaced::Method { ret, .. }) => ret.clone(),
             Def::Unplaced(Unplaced::Variable { origin, .. }) => origin.clone(),
@@ -185,7 +188,7 @@ impl<'a> Nav<'a> {
                         }
                     }
                 }
-                Err(Fallback(line!()))
+                Err(Unanswered(line!()))
             }
             [] => Ok(None),
             [one] => {
@@ -193,7 +196,7 @@ impl<'a> Nav<'a> {
                 Ok(Some(*one))
             }
             // which one wins depends on HashMap order over the files
-            _ => Err(Fallback(line!())),
+            _ => Err(Unanswered(line!())),
         }
     }
 
@@ -263,11 +266,11 @@ impl<'a> Nav<'a> {
         };
         let span: Vec<i64> = span.iter().filter_map(Value::as_i64).collect();
         if kind == "FieldNode" {
-            let owner = facts["accessedClass"].as_str().ok_or(Fallback(line!()))?;
-            let class = self.workspace_class(owner)?.ok_or(Fallback(line!()))?;
+            let owner = facts["accessedClass"].as_str().ok_or(Unanswered(line!()))?;
+            let class = self.workspace_class(owner)?.ok_or(Unanswered(line!()))?;
             return self
                 .declared_field(class, &name)?
-                .ok_or(Fallback(line!()))
+                .ok_or(Unanswered(line!()))
                 .map(Some);
         }
         let file = &self.file(at).nodes;
@@ -284,10 +287,10 @@ impl<'a> Nav<'a> {
                     Some(true) => Some(
                         facts["accessedDefaultType"]
                             .as_str()
-                            .ok_or(Fallback(line!()))?
+                            .ok_or(Unanswered(line!()))?
                             .to_owned(),
                     ),
-                    None => return Err(Fallback(line!())),
+                    None => return Err(Unanswered(line!())),
                 };
                 Ok(Some(Def::Unindexed {
                     default_type,
@@ -295,12 +298,12 @@ impl<'a> Nav<'a> {
                     span: [span[0], span[1], span[2], span[3]],
                     origin: facts["originType"]
                         .as_str()
-                        .ok_or(Fallback(line!()))?
+                        .ok_or(Unanswered(line!()))?
                         .to_owned(),
                     name,
                 }))
             }
-            None => Err(Fallback(line!())),
+            None => Err(Unanswered(line!())),
         }
     }
 
@@ -310,13 +313,13 @@ impl<'a> Nav<'a> {
         let kind = self.kind(at).to_owned();
         let own = || -> R<Option<String>> {
             Ok(Some(
-                self.fact(at, "type").ok_or(Fallback(line!()))?.to_owned(),
+                self.fact(at, "type").ok_or(Unanswered(line!()))?.to_owned(),
             ))
         };
         match kind.as_str() {
             "BinaryExpression" if self.node(at).name.as_deref() == Some("[") => {
-                let left = self.child(at, 0).ok_or(Fallback(line!()))?;
-                let lt = self.fact(left, "type").ok_or(Fallback(line!()))?;
+                let left = self.child(at, 0).ok_or(Unanswered(line!()))?;
+                let lt = self.fact(left, "type").ok_or(Unanswered(line!()))?;
                 if let Some(component) = component_of(lt) {
                     return Ok(Some(component));
                 }
@@ -348,7 +351,7 @@ impl<'a> Nav<'a> {
                 }
                 Ok(Some(
                     self.fact(at, "originType")
-                        .ok_or(Fallback(line!()))?
+                        .ok_or(Unanswered(line!()))?
                         .to_owned(),
                 ))
             }
@@ -379,10 +382,10 @@ impl<'a> Nav<'a> {
                     Some(false) => Ok(None),
                     Some(true) => Ok(Some(
                         self.fact(d, "defaultType")
-                            .ok_or(Fallback(line!()))?
+                            .ok_or(Unanswered(line!()))?
                             .to_owned(),
                     )),
-                    None => Err(Fallback(line!())),
+                    None => Err(Unanswered(line!())),
                 },
                 "FieldNode" | "PropertyNode" => self.initial_type(d),
                 _ => Ok(None),
@@ -397,13 +400,13 @@ impl<'a> Nav<'a> {
         match &self.node(field).facts["initial"] {
             Value::Null => Ok(None),
             Value::Number(i) => {
-                let idx = i.as_u64().ok_or(Fallback(line!()))? as usize;
+                let idx = i.as_u64().ok_or(Unanswered(line!()))? as usize;
                 self.type_of(At {
                     file: field.file,
                     idx,
                 })
             }
-            _ => Err(Fallback(line!())),
+            _ => Err(Unanswered(line!())),
         }
     }
 
@@ -418,14 +421,14 @@ impl<'a> Nav<'a> {
                 }
                 Ok(Some(
                     self.fact(*at, "originType")
-                        .ok_or(Fallback(line!()))?
+                        .ok_or(Unanswered(line!()))?
                         .to_owned(),
                 ))
             }
             Def::Unplaced(Unplaced::Variable { origin, .. }) | Def::Unindexed { origin, .. } => {
                 Ok(Some(origin.clone()))
             }
-            Def::Unplaced(_) => Err(Fallback(line!())),
+            Def::Unplaced(_) => Err(Unanswered(line!())),
         }
     }
 
@@ -442,9 +445,9 @@ impl<'a> Nav<'a> {
             "MethodCallExpression" => {
                 let name = self.node(call).name.clone().unwrap_or_default();
                 if name.is_empty() {
-                    return Err(Fallback(line!()));
+                    return Err(Unanswered(line!()));
                 }
-                let object = self.child(call, 0).ok_or(Fallback(line!()))?;
+                let object = self.child(call, 0).ok_or(Unanswered(line!()))?;
                 let candidates = match self.type_of(object)? {
                     Some(t) => self.methods(&t, &name)?,
                     None => vec![],
@@ -452,7 +455,10 @@ impl<'a> Nav<'a> {
                 (candidates, self.child(call, 2))
             }
             "ConstructorCallExpression" => {
-                let t = self.fact(call, "type").ok_or(Fallback(line!()))?.to_owned();
+                let t = self
+                    .fact(call, "type")
+                    .ok_or(Unanswered(line!()))?
+                    .to_owned();
                 let mut candidates = self.constructors(&t)?;
                 // `this(...)` / `super(...)`: ClassNode.THIS and SUPER are their own class nodes
                 // for java.lang.Object, with their own constructor nodes
@@ -497,7 +503,7 @@ impl<'a> Nav<'a> {
             .map(|a| {
                 self.fact(a, "type")
                     .map(str::to_owned)
-                    .ok_or(Fallback(line!()))
+                    .ok_or(Unanswered(line!()))
             })
             .collect::<R<_>>()?;
         let mut best: Option<(i64, Candidate)> = None;
@@ -556,7 +562,7 @@ impl<'a> Nav<'a> {
             }
             guard += 1;
             if guard > 64 {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             node = self.super_class(&n)?;
         }
@@ -596,7 +602,7 @@ impl<'a> Nav<'a> {
         while let Some(t) = current {
             guard += 1;
             if guard > 64 {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             if is_primitive(&t) {
                 break;
@@ -653,7 +659,7 @@ impl<'a> Nav<'a> {
     /// `ClassNode.getDeclaredConstructors()`.
     pub(super) fn constructors(&self, ty: &str) -> R<Vec<Candidate>> {
         if is_primitive(ty) || component_of(ty).is_some() {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         match self.class(ty)? {
             Class::Workspace(c) => {
@@ -696,7 +702,7 @@ impl<'a> Nav<'a> {
             || member == "propertyMissing"
             || (member == "<init>" && enum_class);
         if generated {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         Ok(())
     }
@@ -709,7 +715,7 @@ impl<'a> Nav<'a> {
             .map(|p| {
                 self.fact(p, "paramType")
                     .map(str::to_owned)
-                    .ok_or(Fallback(line!()))
+                    .ok_or(Unanswered(line!()))
             })
             .collect::<R<_>>()?;
         Ok(Candidate {
@@ -717,7 +723,7 @@ impl<'a> Nav<'a> {
             params,
             ret: self
                 .fact(m, "returnType")
-                .ok_or(Fallback(line!()))?
+                .ok_or(Unanswered(line!()))?
                 .to_owned(),
         })
     }
@@ -726,9 +732,9 @@ impl<'a> Nav<'a> {
     pub(super) fn member_of_property(&self, expr: At) -> R<Option<Def>> {
         let name = self.node(expr).name.clone().unwrap_or_default();
         if name.is_empty() {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
-        let object = self.child(expr, 0).ok_or(Fallback(line!()))?;
+        let object = self.child(expr, 0).ok_or(Unanswered(line!()))?;
         let Some(t) = self.type_of(object)? else {
             return Ok(None);
         };
@@ -751,7 +757,7 @@ impl<'a> Nav<'a> {
         while let Some(t) = current {
             guard += 1;
             if guard > 64 {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             if is_primitive(&t) {
                 return Ok(None);

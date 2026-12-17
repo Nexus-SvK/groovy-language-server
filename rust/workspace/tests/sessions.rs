@@ -3,13 +3,14 @@
 //! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition,
 //! unit 8's hover, unit 9's references (in any order) and rename, unit 10's signature help,
 //! unit 11's completion (items in any order).
-//! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
+//! A request `Services` fails (`Reply::Failed`) must be one Java failed too, or be listed in
+//! `FALLBACK`.
 //! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use groovyls_workspace::Services;
+use groovyls_workspace::{Reply, Services};
 use serde_json::{Value, json};
 
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
@@ -177,7 +178,11 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
                     .replace("{root}", &root_uri),
             )
             .map_err(|e| e.to_string())?;
-            let answer = services.handle(&m);
+            // `Failed` is where the server replies with an internal error, as Java does there
+            let answer = match services.handle(&m) {
+                Reply::Answer(v) => Some(v),
+                Reply::Failed | Reply::NotMine => None,
+            };
             if let Some(id) = m["id"].as_i64()
                 && symbol_ids.contains(&id)
             {

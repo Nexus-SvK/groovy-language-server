@@ -22,11 +22,16 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::server;
+    use groovyls_workspace::Reply;
     use serde_json::json;
 
     #[test]
     fn requests_the_server_does_not_implement_get_java_s_errors() {
-        let answer = |m: &str| server::answer(m, &json!(1), None);
+        assert_eq!(
+            server::answer("textDocument/hover", &json!(1), Reply::Failed)["error"]["code"],
+            -32603
+        );
+        let answer = |m: &str| server::answer(m, &json!(1), Reply::NotMine);
         assert_eq!(answer("textDocument/formatting")["error"]["code"], -32603);
         assert_eq!(answer("custom/notAMethod")["error"]["code"], -32601);
         assert_eq!(

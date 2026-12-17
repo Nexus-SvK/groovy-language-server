@@ -12,4 +12,4 @@ pub mod unit;
 pub mod uri;
 pub mod visitor;
 
-pub use services::Services;
+pub use services::{Reply, Services};

@@ -25,7 +25,7 @@ impl<'a> Nav<'a> {
             "MethodCallExpression" | "ConstructorCallExpression" | "StaticMethodCallExpression"
         ) {
             // `(MethodCall) parentNode` throws
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         let expressions = self.children(offset);
         let active = self.active_parameter(line, character, &expressions);
@@ -45,7 +45,7 @@ impl<'a> Nav<'a> {
                 Def::Unplaced(Unplaced::Method { text, params, .. }) => {
                     (text.clone(), params.clone(), None)
                 }
-                _ => return Err(Fallback(line!())),
+                _ => return Err(Unanswered(line!())),
             };
             let mut sig = json!({
                 "label": label,

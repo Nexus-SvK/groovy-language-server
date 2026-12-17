@@ -21,7 +21,7 @@ impl<'a> Nav<'a> {
             .iter()
             .any(|at| self.kind(*at) == "ImportNode" && self.node(*at).line != -1)
         {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         Ok(Value::Array(
             refs.into_iter()
@@ -66,7 +66,7 @@ impl<'a> Nav<'a> {
                 k if is_class(k) => {
                     if self.parent(at).is_none() {
                         // a class without a parent would also get a RenameFile
-                        return Err(Fallback(line!()));
+                        return Err(Unanswered(line!()));
                     }
                     let name = self.class_name(at);
                     let simple = name_without_package(&name);
@@ -131,13 +131,13 @@ impl<'a> Nav<'a> {
         }
         for f in &self.v.files {
             if self.added.get(&f.key) != Some(&f.added) {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             if f.nodes
                 .iter()
                 .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
             {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
         }
         let mut out = Vec::new();
@@ -166,7 +166,7 @@ impl<'a> Nav<'a> {
                         Some(Def::Node(d))
                             if is_class(self.kind(*d)) && stale.iter().all(|t| *t == d.file) => {}
                         // found through an older file: Java's answer may differ
-                        _ => return Err(Fallback(line!())),
+                        _ => return Err(Unanswered(line!())),
                     }
                 }
                 let other_key = match &other {
@@ -200,7 +200,7 @@ impl<'a> Nav<'a> {
             },
             Def::Unplaced(Unplaced::Variable { key, .. }) => match key.as_deref() {
                 // an implicit `it` or catch parameter whose declaring node was not found
-                Some("") => return Err(Fallback(line!())),
+                Some("") => return Err(Unanswered(line!())),
                 Some(k) => format!("variable {k}"),
                 None => return Ok(None),
             },
@@ -259,7 +259,7 @@ pub(super) fn word_at(text: &[u16], name: &[u16], i: usize) -> bool {
 /// A name Java's regex reads literally (it is put in the pattern unquoted).
 pub(super) fn plain_name(name: &str) -> R<Vec<u16>> {
     if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        return Err(Fallback(line!()));
+        return Err(Unanswered(line!()));
     }
     Ok(name.encode_utf16().collect())
 }

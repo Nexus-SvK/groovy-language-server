@@ -94,7 +94,7 @@ impl<'a> Nav<'a> {
             Def::Node(at) if self.kind(*at) == "Parameter" => Some(self.parameter_type(*at)?),
             _ => self.type_of_variable(def)?,
         };
-        ty.ok_or(Fallback(line!()))
+        ty.ok_or(Unanswered(line!()))
     }
 
     /// `getTypeOfNode` of a parameter: its declared type, unless it is dynamic with a default
@@ -107,15 +107,15 @@ impl<'a> Nav<'a> {
                 Some(true) => {
                     return Ok(self
                         .fact(p, "defaultType")
-                        .ok_or(Fallback(line!()))?
+                        .ok_or(Unanswered(line!()))?
                         .to_owned());
                 }
-                None => return Err(Fallback(line!())),
+                None => return Err(Unanswered(line!())),
             }
         }
         Ok(self
             .fact(p, "originType")
-            .ok_or(Fallback(line!()))?
+            .ok_or(Unanswered(line!()))?
             .to_owned())
     }
 
@@ -150,11 +150,11 @@ impl<'a> Nav<'a> {
         let params = self.param_texts(at)?.join(", ");
         let n = self.node(at);
         if n.kind == "ConstructorNode" {
-            let class = self.parent(at).ok_or(Fallback(line!()))?;
+            let class = self.parent(at).ok_or(Unanswered(line!()))?;
             return Ok(format!("{}({params})", self.class_name(class)));
         }
         let synthetic_public = n.facts["syntheticPublic"].as_bool() == Some(true);
-        let ret = self.fact(at, "returnType").ok_or(Fallback(line!()))?;
+        let ret = self.fact(at, "returnType").ok_or(Unanswered(line!()))?;
         Ok(format!(
             "{}{} {}({params})",
             method_modifiers(n.modifiers, synthetic_public),
@@ -324,7 +324,7 @@ pub(super) fn groovydoc_markdown(content: &str) -> R<String> {
     }
     if lines.len() == 1 && lines[0].is_empty() && !content.is_empty() {
         // "\n" alone splits to nothing: Java fails on lines[0]
-        return Err(Fallback(line!()));
+        return Err(Unanswered(line!()));
     }
     let n = lines.len();
     if n == 1
@@ -382,7 +382,7 @@ pub(super) fn reformat_doc_line(line: &str) -> R<String> {
             .collect()
         })
         .as_ref()
-        .ok_or(Fallback(line!()))?;
+        .ok_or(Unanswered(line!()))?;
     let mut l = res[0].replace_all(line, "<$1$2>").into_owned();
     for (re, with) in res[1..].iter().zip([
         "\n\n```\n",

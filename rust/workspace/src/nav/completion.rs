@@ -97,11 +97,11 @@ impl<'a> Nav<'a> {
         let list = |key: &str| -> R<Vec<Member>> {
             facts[key]
                 .as_array()
-                .ok_or(Fallback(line!()))?
+                .ok_or(Unanswered(line!()))?
                 .iter()
                 .map(|m| {
                     Ok(Member {
-                        name: m["name"].as_str().ok_or(Fallback(line!()))?.to_owned(),
+                        name: m["name"].as_str().ok_or(Unanswered(line!()))?.to_owned(),
                         is_static: m["static"].as_bool() == Some(true),
                         doc: m["doc"].as_str().map(str::to_owned),
                     })
@@ -233,7 +233,7 @@ impl Completion<'_, '_> {
     fn add_property(&mut self, expr: At) -> R<()> {
         let nav = self.nav;
         let Some(property) = nav.child(expr, 1) else {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         };
         let Some((start, _)) = range(nav.node(property)) else {
             return Ok(());
@@ -241,27 +241,27 @@ impl Completion<'_, '_> {
         let name = nav.node(expr).name.clone().unwrap_or_default();
         if name.is_empty() {
             // getPropertyAsString() is null for a computed name
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         let prefix = self.member_name(&name, start);
-        let object = nav.child(expr, 0).ok_or(Fallback(line!()))?;
+        let object = nav.child(expr, 0).ok_or(Unanswered(line!()))?;
         self.add_expression(object, &prefix)
     }
 
     fn add_call(&mut self, call: At) -> R<()> {
         let nav = self.nav;
         let Some(method) = nav.child(call, 1) else {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         };
         let Some((start, _)) = range(nav.node(method)) else {
             return Ok(());
         };
         let name = nav.node(call).name.clone().unwrap_or_default();
         if name.is_empty() {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         let prefix = self.member_name(&name, start);
-        let object = nav.child(call, 0).ok_or(Fallback(line!()))?;
+        let object = nav.child(call, 0).ok_or(Unanswered(line!()))?;
         self.add_expression(object, &prefix)
     }
 
@@ -278,7 +278,7 @@ impl Completion<'_, '_> {
         else {
             return Ok(());
         };
-        let ty = nav.fact(call, "type").ok_or(Fallback(line!()))?;
+        let ty = nav.fact(call, "type").ok_or(Unanswered(line!()))?;
         let prefix = self.member_name(name_without_package(ty), start);
         let mut existing = HashSet::new();
         self.types(call, &prefix, &mut existing)
@@ -307,7 +307,7 @@ impl Completion<'_, '_> {
         // getUnresolvedName(): as written, unless resolution renamed it (ADR-024)
         let name = nav
             .fact(class, "unresolvedName")
-            .ok_or(Fallback(line!()))?
+            .ok_or(Unanswered(line!()))?
             .to_owned();
         let prefix = self.member_name(&name, start);
         let mut existing = HashSet::new();
@@ -321,7 +321,7 @@ impl Completion<'_, '_> {
             return Ok(());
         };
         // a star import has no type: Java throws
-        let type_name = nav.fact(import, "importType").ok_or(Fallback(line!()))?;
+        let type_name = nav.fact(import, "importType").ok_or(Unanswered(line!()))?;
         let start = (end.0, end.1 - type_name.encode_utf16().count() as i64);
         let text = self.member_name(type_name, start);
         let edit_range = json!({
@@ -422,7 +422,7 @@ impl Completion<'_, '_> {
         while i < classes.len() {
             if i > 200 {
                 // a cycle: Java does not stop
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             let current = classes[i].clone();
             i += 1;
@@ -448,7 +448,7 @@ impl Completion<'_, '_> {
         while let Some(c) = current {
             guard += 1;
             if guard > 10_000 {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             let kind = nav.kind(c).to_owned();
             if is_class(&kind) {
@@ -565,7 +565,7 @@ impl Completion<'_, '_> {
         names.sort();
         names.dedup();
         if names.len() != locals.len() || existing.len() + locals.len() >= MAX_ITEMS {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         for c in locals {
             if self.incomplete {

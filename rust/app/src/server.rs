@@ -3,7 +3,8 @@
 //!
 //! - `initialize`: the Java server's capabilities, fixed.
 //! - `shutdown`: `{}` (`new Object()`); `exit`: the process ends with status 0.
-//! - The requests the server implements: the mirror's answers.
+//! - The requests the server implements: `Services::handle`'s `Reply` (`Failed` is an internal
+//!   error, where Java throws).
 //! - Notifications: the publishDiagnostics of each compile, before the next response.
 //! - A request lsp4j knows but the server does not implement: lsp4j's default throws
 //!   `UnsupportedOperationException`, an internal error. A `$/` request: `null`. Any other request:
@@ -12,7 +13,7 @@
 use std::io::{self, BufReader, Write};
 use std::process::ExitCode;
 
-use groovyls_workspace::Services;
+use groovyls_workspace::{Reply, Services};
 use serde_json::{Value, json};
 
 use crate::frame;
@@ -77,29 +78,20 @@ fn write(out: &mut impl Write, message: &Value) -> io::Result<()> {
     out.flush()
 }
 
-/// The answer to a request, from the mirror's answer (if it has one).
-pub fn answer(method: &str, id: &Value, mirrored: Option<Value>) -> Value {
+/// The answer to a request: the state's reply to a language-feature request, else the
+/// protocol's.
+pub fn answer(method: &str, id: &Value, reply: Reply) -> Value {
     let result = |r: Value| json!({"jsonrpc": "2.0", "id": id, "result": r});
     let error = |code: i64, message: String| json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}});
-    match method {
-        "initialize" => result(capabilities()),
-        "shutdown" => result(json!({})),
-        _ if mirrored.is_some() => result(mirrored.unwrap_or(Value::Null)),
-        m if m.starts_with("$/") => result(Value::Null),
-        // Java's reply carries its stack trace as `data`, which Rust does not have (ADR-025)
-        m if LSP_REQUESTS.contains(&m) => error(-32603, "Internal error.".into()),
-        // a ported method the mirror leaves to Java, where Java throws (a reference to an import,
-        // ADR-022): the same internal error
-        "textDocument/documentSymbol"
-        | "workspace/symbol"
-        | "textDocument/definition"
-        | "textDocument/typeDefinition"
-        | "textDocument/hover"
-        | "textDocument/references"
-        | "textDocument/rename"
-        | "textDocument/signatureHelp"
-        | "textDocument/completion" => error(-32603, "Internal error.".into()),
-        m => error(-32601, format!("Unsupported request method: {m}")),
+    match (reply, method) {
+        (Reply::Answer(r), _) => result(r),
+        // where Java throws; its reply carries a stack trace as `data`, which Rust has not (ADR-025)
+        (Reply::Failed, _) => error(-32603, "Internal error.".into()),
+        (Reply::NotMine, "initialize") => result(capabilities()),
+        (Reply::NotMine, "shutdown") => result(json!({})),
+        (Reply::NotMine, m) if m.starts_with("$/") => result(Value::Null),
+        (Reply::NotMine, m) if LSP_REQUESTS.contains(&m) => error(-32603, "Internal error.".into()),
+        (Reply::NotMine, m) => error(-32601, format!("Unsupported request method: {m}")),
     }
 }
 
@@ -117,7 +109,7 @@ pub fn run(jdk: Option<groovyls_classpath::Jdk>) -> Result<ExitCode, String> {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned();
-        let mirrored = services.handle(&message);
+        let reply = services.handle(&message);
         for n in services.take_notifications() {
             write(&mut out, &n).map_err(|e| e.to_string())?;
         }
@@ -125,7 +117,7 @@ pub fn run(jdk: Option<groovyls_classpath::Jdk>) -> Result<ExitCode, String> {
             return Ok(ExitCode::SUCCESS);
         }
         if let Some(id) = message.get("id").filter(|_| !method.is_empty()) {
-            write(&mut out, &answer(&method, id, mirrored)).map_err(|e| e.to_string())?;
+            write(&mut out, &answer(&method, id, reply)).map_err(|e| e.to_string())?;
         }
     }
     Ok(ExitCode::SUCCESS)

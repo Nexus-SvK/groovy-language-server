@@ -26,6 +26,24 @@ const CONTEXT_REQUESTS: [&str; 8] = [
     "textDocument/documentSymbol",
 ];
 
+/// What the server answers a client message with.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Reply {
+    /// The result of a language-feature request.
+    Answer(Value),
+    /// Where the Java server throws, or a case the state does not model (`nav::Unanswered`):
+    /// an internal error.
+    Failed,
+    /// Not a language-feature request: a notification, the lifecycle, or an unknown method.
+    NotMine,
+}
+
+impl From<Option<Value>> for Reply {
+    fn from(answer: Option<Value>) -> Reply {
+        answer.map_or(Reply::Failed, Reply::Answer)
+    }
+}
+
 pub struct Services {
     root: Option<PathBuf>,
     tracker: Tracker,
@@ -66,10 +84,11 @@ impl Services {
         }
     }
 
-    /// Applies a client message. For the methods answered in Rust, returns the result; `None`
-    /// leaves the answer to the Java server.
-    pub fn handle(&mut self, message: &Value) -> Option<Value> {
-        let method = message.get("method")?.as_str()?;
+    /// Applies a client message and answers the language-feature requests.
+    pub fn handle(&mut self, message: &Value) -> Reply {
+        let Some(method) = message.get("method").and_then(Value::as_str) else {
+            return Reply::NotMine;
+        };
         let params = &message["params"];
         let doc_uri = params["textDocument"]["uri"].as_str().unwrap_or_default();
         match method {
@@ -85,8 +104,9 @@ impl Services {
                 self.compile_and_visit(doc_uri);
             }
             "textDocument/didChange" => {
-                let first = params["contentChanges"].get(0)?;
-                if self.tracker.did_change(doc_uri, first) {
+                if let Some(first) = params["contentChanges"].get(0)
+                    && self.tracker.did_change(doc_uri, first)
+                {
                     self.compile_and_visit(doc_uri);
                 }
             }
@@ -112,44 +132,52 @@ impl Services {
             "workspace/didChangeConfiguration" => self.configure(&params["settings"]),
             "workspace/symbol" => {
                 let query = params["query"].as_str().unwrap_or_default();
-                return symbols::workspace_symbols(self.visitor.as_ref(), query);
+                return symbols::workspace_symbols(self.visitor.as_ref(), query).into();
             }
             m if CONTEXT_REQUESTS.contains(&m) => {
                 self.recompile_if_context_changed(doc_uri);
                 if m == "textDocument/signatureHelp" || m == "textDocument/completion" {
-                    return self.with_placeholder(m, doc_uri, params);
+                    return self.with_placeholder(m, doc_uri, params).into();
                 }
                 if m == "textDocument/documentSymbol" {
-                    return symbols::document_symbols(self.visitor.as_ref(), doc_uri);
+                    return symbols::document_symbols(self.visitor.as_ref(), doc_uri).into();
                 }
                 if m == "textDocument/definition" || m == "textDocument/typeDefinition" {
-                    return self.definition(m == "textDocument/typeDefinition", doc_uri, params);
+                    return self
+                        .definition(m == "textDocument/typeDefinition", doc_uri, params)
+                        .into();
                 }
                 if m == "textDocument/hover" {
-                    return self.hover(doc_uri, params);
+                    return self.hover(doc_uri, params).into();
                 }
                 if m == "textDocument/references" {
                     if self.visitor.is_none() {
-                        return Some(Value::Array(vec![]));
+                        return Reply::Answer(Value::Array(vec![]));
                     }
-                    return self.navigate(doc_uri, params, |nav, line, character| {
-                        nav.references(line, character)
-                    });
+                    return self
+                        .navigate(doc_uri, params, |nav, line, character| {
+                            nav.references(line, character)
+                        })
+                        .into();
                 }
                 if m == "textDocument/rename" {
                     if self.visitor.is_none() {
-                        return Some(serde_json::json!({"documentChanges": []}));
+                        return Reply::Answer(serde_json::json!({"documentChanges": []}));
                     }
-                    let new_name = params["newName"].as_str()?;
+                    let Some(new_name) = params["newName"].as_str() else {
+                        return Reply::Failed;
+                    };
                     let text_of = |u: &str| self.tracker.text(u).map(str::to_owned);
-                    return self.navigate(doc_uri, params, |nav, line, character| {
-                        nav.rename(line, character, new_name, &text_of)
-                    });
+                    return self
+                        .navigate(doc_uri, params, |nav, line, character| {
+                            nav.rename(line, character, new_name, &text_of)
+                        })
+                        .into();
                 }
             }
             _ => {}
         }
-        None
+        Reply::NotMine
     }
 
     /// Completion and signature help: with no node at the position, the Java server edits the
@@ -256,13 +284,13 @@ impl Services {
         })
     }
 
-    /// Runs a navigation request; `None` where the Java server throws (the server answers with
-    /// an internal error), or where the mirror cannot tell its answer (see `nav::Fallback`).
+    /// Runs a navigation request; `None` where the Java server throws, or where the state cannot
+    /// tell its answer (`nav::Unanswered`).
     fn navigate(
         &self,
         doc_uri: &str,
         params: &Value,
-        ask: impl Fn(&Nav, i64, i64) -> Result<Value, crate::nav::Fallback>,
+        ask: impl Fn(&Nav, i64, i64) -> Result<Value, crate::nav::Unanswered>,
     ) -> Option<Value> {
         let visitor = self.visitor.as_ref()?;
         let (_, cp) = self.cp.as_ref()?;

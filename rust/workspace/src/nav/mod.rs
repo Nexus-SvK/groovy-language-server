@@ -10,7 +10,7 @@
 //! keeps unchanged modules, so the requesting file still points at the older nodes). Anything
 //! else, a lookup that could find a member Groovy generates as synthetic (the index does not
 //! hold those), and a parameter default value's type (not indexed either) are left to the Java
-//! server (`Err(Fallback(line!()))`).
+//! server (`Err(Unanswered(line!()))`).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -32,9 +32,9 @@ use hover::*;
 /// No answer: where the Java server throws, or a case the mirror does not model (the server then
 /// replies with an internal error, ADR-025); the line of `nav.rs` that gave up, for debugging.
 #[derive(Debug)]
-pub struct Fallback(pub u32);
+pub struct Unanswered(pub u32);
 
-type R<T> = Result<T, Fallback>;
+type R<T> = Result<T, Unanswered>;
 
 const OBJECT: &str = "java.lang.Object";
 const ACC_ENUM: i64 = 0x4000;
@@ -201,7 +201,7 @@ impl<'a> Nav<'a> {
 
     /// Every file read is the one the requesting file's module was linked with.
     fn check_linked(&self) -> R<()> {
-        let request = self.request.ok_or(Fallback(line!()))?;
+        let request = self.request.ok_or(Unanswered(line!()))?;
         let added = |f: usize| self.v.files[f].added;
         for &f in self.touched.borrow().iter() {
             let at = At { file: f, idx: 0 };
@@ -212,18 +212,18 @@ impl<'a> Nav<'a> {
                 .iter()
                 .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
             {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
             if self.unindexed(at) {
                 // parsed again in the latest compile: linked only by files compiled then
                 if self.version(f) > added(request) {
-                    return Err(Fallback(line!()));
+                    return Err(Unanswered(line!()));
                 }
                 continue;
             }
             let current = self.added.get(&self.v.files[f].key);
             if current != Some(&added(f)) || (f != request && added(f) > added(request)) {
-                return Err(Fallback(line!()));
+                return Err(Unanswered(line!()));
             }
         }
         Ok(())
@@ -298,7 +298,7 @@ impl<'a> Nav<'a> {
             }
         }
         if found.len() >= MIN_MERGE {
-            return Err(Fallback(line!()));
+            return Err(Unanswered(line!()));
         }
         let cmp = |a: &At, b: &At| -> i32 {
             let (ra, rb) = (ranges[&self.eq_key(*a)], ranges[&self.eq_key(*b)]);

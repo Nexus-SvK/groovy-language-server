@@ -354,7 +354,7 @@ the user chose it over sending recorded trace text). Diagnostics follow Groovy's
 compile reports the errors of the sources it processes (fresh ones, and those a fatal syntax
 error stopped), a source that went through every phase is not processed again, and files that
 had diagnostics get an empty list when they have none (`prevDiagnosticsByFile`).
-Consequences: Where the mirror has no answer (`nav::Fallback`: a lookup that could reach a member
+Consequences: Where the mirror has no answer (`nav::Unanswered`: a lookup that could reach a member
 Groovy generates as synthetic, more than 31 nodes at a position, nested catch parameters, a
 default value that is not a literal, `x.` with `new` on the next line), the server replies with an
 internal error where Java answered; no recorded session reaches one. The Java server stays in
