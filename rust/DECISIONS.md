@@ -377,3 +377,9 @@ Status: accepted (2026-12-17)
 Context: no recorded case exercises 1 obligation: `export:src/main/java/net/prominic/groovyls/GroovyLanguageServer.java#main`
 Decision: waived, because main is the whole server: the 90 recorded LSP sessions in rust/app-cases/lsp/sessions run it, and the Rust server replays them 90/90 (rust/app/tests/replay.rs); the registry cannot bind LSP session cases
 Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-028: Waive 10 obligations
+Status: accepted (2026-12-17)
+Context: no recorded case exercises 10 obligations: `export:rust/classpath/oracle/ClassOracle.java#main`, `export:rust/classpath/oracle/fixture/src/fixture/Generic.java#multi`, `export:rust/classpath/oracle/fixture/src/fixture/Named.java#add`, `export:rust/grammar/oracle/AtnDump.java#main`, `export:rust/grammar/oracle/AtnStructure.java#main`, `export:rust/grammar/oracle/CharTables.java#main`, `export:rust/grammar/oracle/ParseTrace.java#main`, `export:rust/grammar/oracle/TokenDump.java#main`, `export:rust/resolve/oracle/ResolveDump.java#main`, `export:rust/syntax/oracle/AstDump.java#main`
+Decision: waived, because test oracle tools and fixtures written for the port under rust/*/oracle/ to produce ground truth for the conformance tests; not part of the Groovy Language Server
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again

@@ -3,3 +3,9 @@ adr = "ADR-027"
 date = "2026-12-17"
 reason = "main is the whole server: the 90 recorded LSP sessions in rust/app-cases/lsp/sessions run it, and the Rust server replays them 90/90 (rust/app/tests/replay.rs); the registry cannot bind LSP session cases"
 items = ["export:src/main/java/net/prominic/groovyls/GroovyLanguageServer.java#main"]
+
+[[waive]]
+adr = "ADR-028"
+date = "2026-12-17"
+reason = "test oracle tools and fixtures written for the port under rust/*/oracle/ to produce ground truth for the conformance tests; not part of the Groovy Language Server"
+items = ["export:rust/classpath/oracle/ClassOracle.java#main", "export:rust/classpath/oracle/fixture/src/fixture/Generic.java#multi", "export:rust/classpath/oracle/fixture/src/fixture/Named.java#add", "export:rust/grammar/oracle/AtnDump.java#main", "export:rust/grammar/oracle/AtnStructure.java#main", "export:rust/grammar/oracle/CharTables.java#main", "export:rust/grammar/oracle/ParseTrace.java#main", "export:rust/grammar/oracle/TokenDump.java#main", "export:rust/resolve/oracle/ResolveDump.java#main", "export:rust/syntax/oracle/AstDump.java#main"]
