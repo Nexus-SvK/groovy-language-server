@@ -15,6 +15,8 @@ pub struct Node {
     /// The parent's index in the same list; `Err(kind)` for a parent the visitor did not index.
     pub parent: Option<Result<usize, String>>,
     pub modifiers: i64,
+    /// The node's facts as the resolver dumps them (types, accessed variable, ...).
+    pub facts: Value,
 }
 
 impl Node {
@@ -34,6 +36,7 @@ impl Node {
             last_column: n("lastColumn"),
             parent,
             modifiers: v["modifiers"].as_i64().unwrap_or(0),
+            facts: v.clone(),
         }
     }
 }
@@ -45,6 +48,8 @@ pub struct FileNodes {
     /// The source's URI as Groovy prints it.
     pub uri: String,
     pub nodes: Vec<Node>,
+    /// `Unit::added` of the source when these nodes were visited.
+    pub added: u64,
 }
 
 #[derive(Debug, Default)]
@@ -57,12 +62,13 @@ impl Visitor {
         self.files.retain(|f| f.key != key);
     }
 
-    pub fn put(&mut self, key: String, uri: String, nodes: &[Value]) {
+    pub fn put(&mut self, key: String, uri: String, nodes: &[Value], added: u64) {
         self.remove(&key);
         self.files.push(FileNodes {
             key,
             uri,
             nodes: nodes.iter().map(Node::from_dump).collect(),
+            added,
         });
     }
 

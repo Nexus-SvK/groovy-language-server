@@ -230,3 +230,29 @@ the recorded client messages to the mirror and compares with the recorded answer
 completion and signatureHelp apply a placeholder edit and recompile when no node is at the
 position (`getNodeAtLineAndColumn`, ported with units 10 and 11); the mirror treats them as a
 plain context change until then.
+
+## ADR-020: Navigation answers only from files Java linked, and from facts held to the sessions
+Status: accepted (2026-12-17)
+Context: `getDefinition` and `getTypeOfNode` follow object identity. A member found through a type
+is the node the requesting file was resolved against, and its URI comes from the visitor's lookup
+table, keyed by identity. Java keeps unchanged modules when a source is compiled again, so a file
+can point at nodes of an older compile of another file, and nodes the visitor did not index (a
+property's synthetic backing field, closure and loop parameters, generated synthetic members)
+have no URI, so the request's URI is used. The mirror compiles everything again and holds the
+nodes per file as visited (ADR-019). Navigation also reads facts the resolution oracle does not
+check: where a variable is declared, whether a field is declared with `def`, initial values, and
+which index entries are the same node visited twice.
+Decision: `rust/workspace/src/nav.rs` ports the lookup over the node index. It answers only when
+every file it read was visited from its current compile and none was compiled after the
+requesting file; otherwise, and for lookups that could find a member the index does not hold
+(synthetic dispatchers and missing-member handlers, enum bridge constructors) or that need a
+parameter default value's type, it leaves the answer to Java. The extra facts come from
+`groovyls-resolve` (`accessedSpan`, `accessedClass`, `accessedHasDefault`, `dynamic`, `initial`,
+`hasDefault`, `dup`). They are not in the oracle; the recorded sessions check them, including
+`Manual.definition.every_position` (definition and type definition at every position of three
+files).
+Consequences: Java quirks come through as recorded: an inherited property of a class in another
+file resolves to its backing field, so the answer has the superclass's range and the requesting
+file's URI. Classes outside the workspace come from the class reader (unit 3); a name the
+resolver did not find is a member-less class whose superclass is Object, as Groovy's
+`ClassHelper.make` builds it. Hover, references and rename (units 8 and 9) reuse the same lookup.

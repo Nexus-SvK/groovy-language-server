@@ -1,0 +1,1069 @@
+//! Unit 7: `textDocument/definition` and `textDocument/typeDefinition`. Ports
+//! `DefinitionProvider`, `TypeDefinitionProvider`, `ASTNodeVisitor.getNodeAtLineAndColumn` and
+//! `GroovyASTUtils` (`getDefinition`, `getTypeDefinition`, `getTypeOfNode`, the call and member
+//! lookups) over the mirror's node index.
+//!
+//! Java compares nodes by identity: a definition found through a type is the class member object
+//! the requesting file was resolved against, and its location comes from the visitor's lookup
+//! table. The mirror answers only when every file it reads is the one Java linked: each was
+//! visited from its current compile, and none was compiled again after the requesting file (Java
+//! keeps unchanged modules, so the requesting file still points at the older nodes). Anything
+//! else, a lookup that could find a member Groovy generates as synthetic (the index does not
+//! hold those), and a parameter default value's type (not indexed either) are left to the Java
+//! server (`Err(Fallback(line!()))`).
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+
+use groovyls_resolve::types::Unit as Types;
+use serde_json::{Value, json};
+
+use crate::visitor::{FileNodes, Node, Visitor};
+
+/// The Java server answers; the line of `nav.rs` that gave up, for debugging.
+#[derive(Debug)]
+pub struct Fallback(pub u32);
+
+type R<T> = Result<T, Fallback>;
+
+const OBJECT: &str = "java.lang.Object";
+const ACC_ENUM: i64 = 0x4000;
+/// `TimSort` sorts fewer elements than this with a binary insertion sort, which is all the
+/// mirror reproduces.
+const MIN_MERGE: usize = 32;
+
+/// A node in the index: file and position in its node list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct At {
+    file: usize,
+    idx: usize,
+}
+
+/// What `getDefinition` gives.
+#[derive(Debug, Clone)]
+enum Def {
+    /// An indexed node.
+    Node(At),
+    /// The synthetic backing field of this property: not indexed.
+    Backing(At),
+    /// A node without a source position the visitor did not index: a member of a class outside
+    /// the workspace, a class that is not a workspace class, the implicit `it`.
+    Unplaced(Unplaced),
+    /// A parameter the visitor did not index (of a closure or a loop): it has a position, but no
+    /// entry in the lookup table, so its location takes the request's URI.
+    Unindexed { span: [i64; 4], origin: String },
+}
+
+/// A class by name, as the `ClassNode` a type points to.
+enum Class {
+    Workspace(At),
+    External(std::rc::Rc<groovyls_classpath::ClassFacts>),
+    /// Not found by the resolver: `ClassHelper.make(name)`, no members, superclass Object.
+    Unresolved,
+}
+
+#[derive(Debug, Clone)]
+enum Unplaced {
+    Method { ret: String },
+    Variable { origin: String },
+    Class,
+}
+
+/// A method or constructor a call can bind to.
+#[derive(Debug, Clone)]
+struct Candidate {
+    def: Def,
+    params: Vec<String>,
+    ret: String,
+}
+
+pub struct Nav<'a> {
+    v: &'a Visitor,
+    types: &'a Types<'a>,
+    /// The requesting file's index in `v.files`.
+    request: Option<usize>,
+    /// `Unit::added` now, by URI key.
+    added: &'a HashMap<String, u64>,
+    touched: RefCell<HashSet<usize>>,
+}
+
+impl<'a> Nav<'a> {
+    pub fn new(
+        v: &'a Visitor,
+        types: &'a Types<'a>,
+        added: &'a HashMap<String, u64>,
+        request_key: &str,
+    ) -> Self {
+        Nav {
+            v,
+            types,
+            added,
+            request: v.files.iter().position(|f| f.key == request_key),
+            touched: RefCell::new(HashSet::new()),
+        }
+    }
+
+    /// The provider's answer: `[]` or one location.
+    pub fn definition(
+        &self,
+        type_definition: bool,
+        request_uri: &str,
+        line: i64,
+        character: i64,
+    ) -> R<Value> {
+        let Some(file) = self.request else {
+            return Ok(json!([]));
+        };
+        self.touch(file);
+        let Some(offset) = self.node_at(file, line, character)? else {
+            return Ok(json!([]));
+        };
+        let def = if type_definition {
+            self.type_definition(offset)?
+        } else {
+            self.get_definition(offset, true)?
+        };
+        let location = match def {
+            Some(Def::Node(at)) => {
+                let n = self.node(at);
+                if n.line == -1 || n.column == -1 {
+                    None
+                } else {
+                    Some(location(&self.file(at).uri, n))
+                }
+            }
+            // not in the lookup table: `getURI` is null and the request's URI is used
+            Some(Def::Backing(at)) => {
+                let n = self.node(at);
+                (n.line != -1 && n.column != -1).then(|| location(request_uri, n))
+            }
+            Some(Def::Unindexed { span, .. }) => (span[0] != -1 && span[1] != -1).then(|| {
+                let n = Node {
+                    line: span[0],
+                    column: span[1],
+                    last_line: span[2],
+                    last_column: span[3],
+                    ..self.node(offset).clone()
+                };
+                location(request_uri, &n)
+            }),
+            Some(Def::Unplaced(_)) | None => None,
+        };
+        self.check_linked()?;
+        Ok(Value::Array(location.into_iter().collect()))
+    }
+
+    fn file(&self, at: At) -> &FileNodes {
+        &self.v.files[at.file]
+    }
+
+    fn node(&self, at: At) -> &Node {
+        &self.v.files[at.file].nodes[at.idx]
+    }
+
+    fn kind(&self, at: At) -> &str {
+        &self.node(at).kind
+    }
+
+    fn fact(&self, at: At, key: &str) -> Option<&str> {
+        self.node(at).facts[key].as_str()
+    }
+
+    fn touch(&self, file: usize) {
+        self.touched.borrow_mut().insert(file);
+    }
+
+    /// Every file read is the one the requesting file's module was linked with.
+    fn check_linked(&self) -> R<()> {
+        let request = self.request.ok_or(Fallback(line!()))?;
+        let added = |f: usize| self.v.files[f].added;
+        for &f in self.touched.borrow().iter() {
+            let current = self.added.get(&self.v.files[f].key);
+            if current != Some(&added(f)) || (f != request && added(f) > added(request)) {
+                return Err(Fallback(line!()));
+            }
+        }
+        Ok(())
+    }
+
+    fn parent(&self, at: At) -> Option<At> {
+        match self.node(at).parent {
+            Some(Ok(idx)) => Some(At { file: at.file, idx }),
+            _ => None,
+        }
+    }
+
+    /// The first index of the same node: the visitor indexes some nodes twice (a property's
+    /// initial value, through the property and its backing field).
+    fn canon(&self, at: At) -> At {
+        match self.node(at).facts["dup"].as_u64() {
+            Some(first) => At {
+                file: at.file,
+                idx: first as usize,
+            },
+            None => at,
+        }
+    }
+
+    /// The node's children in visit order, each once; the lookup table records the parent of a
+    /// node's last visit, which may be any copy of the parent.
+    fn children(&self, at: At) -> Vec<At> {
+        let me = self.canon(at);
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for (idx, n) in self.file(at).nodes.iter().enumerate() {
+            let Some(Ok(p)) = n.parent else { continue };
+            let child = At { file: at.file, idx };
+            if self.canon(At {
+                file: at.file,
+                idx: p,
+            }) == me
+                && seen.insert(self.canon(child))
+            {
+                out.push(self.canon(child));
+            }
+        }
+        out
+    }
+
+    fn child(&self, at: At, i: usize) -> Option<At> {
+        self.children(at).get(i).copied()
+    }
+
+    // --- getNodeAtLineAndColumn
+
+    /// The containing node with the latest start, then the earliest end, then the innermost.
+    fn node_at(&self, file: usize, line: i64, character: i64) -> R<Option<At>> {
+        let nodes = &self.v.files[file].nodes;
+        let pos = (line, character);
+        // `nodeToRange` is a HashMap: class nodes are keys by name, so equal ones share the
+        // range of the last one put
+        let mut ranges: HashMap<EqKey, (Pos, Pos)> = HashMap::new();
+        let mut found = Vec::new();
+        for (idx, n) in nodes.iter().enumerate() {
+            if n.line == -1 {
+                continue;
+            }
+            let Some(r) = range(n) else { continue };
+            if pos >= r.0 && pos <= r.1 {
+                let at = At { file, idx };
+                ranges.insert(self.eq_key(at), r);
+                found.push(at);
+            }
+        }
+        if found.len() >= MIN_MERGE {
+            return Err(Fallback(line!()));
+        }
+        let cmp = |a: &At, b: &At| -> i32 {
+            let (ra, rb) = (ranges[&self.eq_key(*a)], ranges[&self.eq_key(*b)]);
+            let c = compare(rb.0, ra.0);
+            if c != 0 {
+                return c;
+            }
+            let c = compare(ra.1, rb.1);
+            if c != 0 {
+                return c;
+            }
+            if self.contains(*a, *b) {
+                if is_class(self.kind(*a)) && self.kind(*b) == "ConstructorNode" {
+                    return -1;
+                }
+                return 1;
+            } else if self.contains(*b, *a) {
+                if is_class(self.kind(*b)) && self.kind(*a) == "ConstructorNode" {
+                    return 1;
+                }
+                return -1;
+            }
+            0
+        };
+        binary_sort(&mut found, cmp);
+        Ok(found.first().copied())
+    }
+
+    /// The identity `equals` gives: by name for class nodes.
+    fn eq_key(&self, at: At) -> EqKey {
+        if is_class(self.kind(at)) {
+            EqKey::Class(self.class_name(at))
+        } else {
+            EqKey::Node(self.canon(at))
+        }
+    }
+
+    fn class_name(&self, at: At) -> String {
+        self.fact(at, "resolved")
+            .or(self.node(at).name.as_deref())
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    fn contains(&self, ancestor: At, descendant: At) -> bool {
+        let key = self.eq_key(ancestor);
+        let mut current = self.parent(descendant);
+        let mut guard = 0;
+        while let Some(c) = current {
+            if self.eq_key(c) == key {
+                return true;
+            }
+            guard += 1;
+            if guard > 10_000 {
+                return false;
+            }
+            current = self.parent(c);
+        }
+        false
+    }
+
+    // --- GroovyASTUtils.getDefinition
+
+    fn get_definition(&self, at: At, strict: bool) -> R<Option<Def>> {
+        let parent = self.parent(at);
+        let mut node = at;
+        if self.kind(at) == "ExpressionStatement" {
+            match self.child(at, 0) {
+                Some(e) => node = e,
+                // an EmptyExpression, which the index does not hold
+                None => return Ok(None),
+            }
+        }
+        let kind = self.kind(node).to_owned();
+        Ok(match kind.as_str() {
+            k if is_class(k) => self.original_class(&self.class_name(node), strict)?,
+            "ConstructorCallExpression" => self.method_from_call(node)?.map(|c| c.def),
+            "DeclarationExpression" => {
+                let left = self.child(node, 0).ok_or(Fallback(line!()))?;
+                if self.kind(left) == "VariableExpression" {
+                    let origin = self
+                        .fact(left, "originType")
+                        .ok_or(Fallback(line!()))?
+                        .to_owned();
+                    self.original_class(&origin, strict)?
+                } else {
+                    None
+                }
+            }
+            "ClassExpression" => {
+                let t = self.fact(node, "type").ok_or(Fallback(line!()))?.to_owned();
+                self.original_class(&t, strict)?
+            }
+            "ImportNode" => match self.fact(node, "importType") {
+                Some(t) => self.original_class(t, strict)?,
+                None => None,
+            },
+            "MethodNode" | "ConstructorNode" => Some(Def::Node(node)),
+            "ConstantExpression" => match parent {
+                Some(p) if self.kind(p) == "MethodCallExpression" => {
+                    self.method_from_call(p)?.map(|c| c.def)
+                }
+                Some(p) if is_property_expression(self.kind(p)) => self.member_of_property(p)?,
+                _ => None,
+            },
+            "VariableExpression" => self.accessed(node)?,
+            "Parameter" | "FieldNode" | "PropertyNode" => Some(Def::Node(node)),
+            _ => None,
+        })
+    }
+
+    fn type_definition(&self, at: At) -> R<Option<Def>> {
+        let Some(def) = self.get_definition(at, false)? else {
+            return Ok(None);
+        };
+        let ty = match &def {
+            Def::Node(n) => match self.kind(*n) {
+                "MethodNode" | "ConstructorNode" => self.fact(*n, "returnType"),
+                "VariableExpression" | "Parameter" | "FieldNode" | "PropertyNode" => {
+                    self.fact(*n, "originType")
+                }
+                _ => return Ok(None),
+            }
+            .ok_or(Fallback(line!()))?
+            .to_owned(),
+            Def::Backing(p) => self
+                .fact(*p, "originType")
+                .ok_or(Fallback(line!()))?
+                .to_owned(),
+            Def::Unplaced(Unplaced::Method { ret }) => ret.clone(),
+            Def::Unplaced(Unplaced::Variable { origin }) => origin.clone(),
+            Def::Unplaced(Unplaced::Class) => return Ok(None),
+            Def::Unindexed { origin, .. } => origin.clone(),
+        };
+        self.original_class(&ty, true)
+    }
+
+    /// `tryToResolveOriginalClassNode`: the workspace class of that name.
+    fn original_class(&self, name: &str, strict: bool) -> R<Option<Def>> {
+        match self.workspace_class(name)? {
+            Some(c) => Ok(Some(Def::Node(c))),
+            None if strict => Ok(None),
+            None => Ok(Some(Def::Unplaced(Unplaced::Class))),
+        }
+    }
+
+    /// The class node the visitor holds for a class name (`getClassNodes()`, which are the
+    /// classes visited with the module as their parent).
+    fn workspace_class(&self, name: &str) -> R<Option<At>> {
+        let mut found = Vec::new();
+        for (file, f) in self.v.files.iter().enumerate() {
+            for (idx, n) in f.nodes.iter().enumerate() {
+                if !is_class(&n.kind) {
+                    continue;
+                }
+                let at = At { file, idx };
+                let top = matches!(self.parent(at), Some(p) if self.kind(p) == "ModuleNode");
+                if top && self.class_name(at) == name {
+                    found.push(at);
+                }
+            }
+        }
+        match found.as_slice() {
+            [] => Ok(None),
+            [one] => {
+                self.touch(one.file);
+                Ok(Some(*one))
+            }
+            // which one wins depends on HashMap order over the files
+            _ => Err(Fallback(line!())),
+        }
+    }
+
+    /// The variable a `VariableExpression` is bound to.
+    fn accessed(&self, at: At) -> R<Option<Def>> {
+        let facts = &self.node(at).facts;
+        let Some(accessed) = facts["accessed"].as_str() else {
+            return Ok(None);
+        };
+        if accessed.starts_with("dynamic ") {
+            return Ok(None);
+        }
+        let kind = accessed.split(' ').next().unwrap_or_default();
+        let name = self.node(at).name.clone().unwrap_or_default();
+        let Some(span) = facts["accessedSpan"].as_array() else {
+            // no position: the implicit `it` of a closure
+            let origin = facts["originType"].as_str().unwrap_or(OBJECT).to_owned();
+            return Ok(Some(Def::Unplaced(Unplaced::Variable { origin })));
+        };
+        let span: Vec<i64> = span.iter().filter_map(Value::as_i64).collect();
+        if kind == "FieldNode" {
+            let owner = facts["accessedClass"].as_str().ok_or(Fallback(line!()))?;
+            let class = self.workspace_class(owner)?.ok_or(Fallback(line!()))?;
+            return self
+                .declared_field(class, &name)?
+                .ok_or(Fallback(line!()))
+                .map(Some);
+        }
+        let file = &self.file(at).nodes;
+        let found = file.iter().position(|n| {
+            n.kind == kind
+                && n.name.as_deref() == Some(name.as_str())
+                && [n.line, n.column, n.last_line, n.last_column] == span[..]
+        });
+        match found {
+            Some(idx) => Ok(Some(Def::Node(At { file: at.file, idx }))),
+            None if kind == "Parameter" && span.len() == 4 => {
+                if facts["accessedHasDefault"].as_bool() != Some(false) {
+                    return Err(Fallback(line!()));
+                }
+                Ok(Some(Def::Unindexed {
+                    span: [span[0], span[1], span[2], span[3]],
+                    origin: facts["originType"]
+                        .as_str()
+                        .ok_or(Fallback(line!()))?
+                        .to_owned(),
+                }))
+            }
+            None => Err(Fallback(line!())),
+        }
+    }
+
+    // --- getTypeOfNode
+
+    fn type_of(&self, at: At) -> R<Option<String>> {
+        let kind = self.kind(at).to_owned();
+        let own = || -> R<Option<String>> {
+            Ok(Some(
+                self.fact(at, "type").ok_or(Fallback(line!()))?.to_owned(),
+            ))
+        };
+        match kind.as_str() {
+            "BinaryExpression" if self.node(at).name.as_deref() == Some("[") => {
+                let left = self.child(at, 0).ok_or(Fallback(line!()))?;
+                let lt = self.fact(left, "type").ok_or(Fallback(line!()))?;
+                if let Some(component) = component_of(lt) {
+                    return Ok(Some(component));
+                }
+                own()
+            }
+            "ClassExpression" | "ConstructorCallExpression" => own(),
+            "MethodCallExpression" => match self.method_from_call(at)? {
+                Some(c) => Ok(Some(c.ret)),
+                None => own(),
+            },
+            k if is_property_expression(k) => match self.member_of_property(at)? {
+                Some(def) => self.type_of_variable(&def),
+                None => own(),
+            },
+            "VariableExpression" => {
+                let name = self.node(at).name.clone().unwrap_or_default();
+                if name == "this" {
+                    let mut current = Some(at);
+                    while let Some(c) = current {
+                        if is_class(self.kind(c)) {
+                            return Ok(Some(self.class_name(c)));
+                        }
+                        current = self.parent(c);
+                    }
+                } else if self.node(at).facts["dynamic"].as_bool() == Some(true)
+                    && let Some(t) = self.inferred(at)?
+                {
+                    return Ok(Some(t));
+                }
+                Ok(Some(
+                    self.fact(at, "originType")
+                        .ok_or(Fallback(line!()))?
+                        .to_owned(),
+                ))
+            }
+            k if k.ends_with("Expression") => own(),
+            _ => Ok(None),
+        }
+    }
+
+    /// The dynamic variable's type from its declaration: the initial value, or the right side
+    /// of its declaring expression.
+    fn inferred(&self, use_at: At) -> R<Option<String>> {
+        match self.accessed(use_at)? {
+            Some(Def::Node(d)) => match self.kind(d) {
+                "VariableExpression" => {
+                    let Some(decl) = self.parent(d) else {
+                        return Ok(None);
+                    };
+                    if self.kind(decl) != "DeclarationExpression" {
+                        return Ok(None);
+                    }
+                    match self.children(decl).into_iter().find(|c| *c != d) {
+                        Some(right) => self.type_of(right),
+                        // `def x`: the right side is an EmptyExpression
+                        None => Ok(Some(OBJECT.into())),
+                    }
+                }
+                "Parameter" => {
+                    if self.node(d).facts["hasDefault"].as_bool() != Some(false) {
+                        return Err(Fallback(line!()));
+                    }
+                    Ok(None)
+                }
+                "FieldNode" | "PropertyNode" => self.initial_type(d),
+                _ => Ok(None),
+            },
+            Some(Def::Backing(p)) => self.initial_type(p),
+            _ => Ok(None),
+        }
+    }
+
+    fn initial_type(&self, field: At) -> R<Option<String>> {
+        match &self.node(field).facts["initial"] {
+            Value::Null => Ok(None),
+            Value::Number(i) => {
+                let idx = i.as_u64().ok_or(Fallback(line!()))? as usize;
+                self.type_of(At {
+                    file: field.file,
+                    idx,
+                })
+            }
+            _ => Err(Fallback(line!())),
+        }
+    }
+
+    /// `getTypeOfNode` of a property or field found through a property expression.
+    fn type_of_variable(&self, def: &Def) -> R<Option<String>> {
+        match def {
+            Def::Node(at) | Def::Backing(at) => {
+                if self.node(*at).facts["dynamic"].as_bool() == Some(true)
+                    && let Some(t) = self.initial_type(*at)?
+                {
+                    return Ok(Some(t));
+                }
+                Ok(Some(
+                    self.fact(*at, "originType")
+                        .ok_or(Fallback(line!()))?
+                        .to_owned(),
+                ))
+            }
+            Def::Unplaced(Unplaced::Variable { origin }) | Def::Unindexed { origin, .. } => {
+                Ok(Some(origin.clone()))
+            }
+            Def::Unplaced(_) => Err(Fallback(line!())),
+        }
+    }
+
+    // --- calls and members
+
+    /// `getMethodFromCallExpression`: the best scored overload.
+    fn method_from_call(&self, call: At) -> R<Option<Candidate>> {
+        let (candidates, arguments) = match self.kind(call) {
+            "MethodCallExpression" => {
+                let name = self.node(call).name.clone().unwrap_or_default();
+                if name.is_empty() {
+                    return Err(Fallback(line!()));
+                }
+                let object = self.child(call, 0).ok_or(Fallback(line!()))?;
+                let candidates = match self.type_of(object)? {
+                    Some(t) => self.methods(&t, &name)?,
+                    None => vec![],
+                };
+                (candidates, self.child(call, 2))
+            }
+            "ConstructorCallExpression" => {
+                let t = self.fact(call, "type").ok_or(Fallback(line!()))?.to_owned();
+                (self.constructors(&t)?, self.child(call, 0))
+            }
+            _ => return Ok(None),
+        };
+        if candidates.is_empty() {
+            return Ok(None);
+        }
+        let Some(arguments) = arguments else {
+            return Err(Fallback(line!()));
+        };
+        if self.kind(arguments) != "ArgumentListExpression" {
+            return Ok(None);
+        }
+        let args: Vec<String> = self
+            .children(arguments)
+            .into_iter()
+            .map(|a| {
+                self.fact(a, "type")
+                    .map(str::to_owned)
+                    .ok_or(Fallback(line!()))
+            })
+            .collect::<R<_>>()?;
+        let mut best: Option<(i64, Candidate)> = None;
+        for c in candidates {
+            let score = self.score(&c.params, &args)?;
+            // `Stream.max` keeps the earlier one on a tie
+            if best.as_ref().is_none_or(|(b, _)| score > *b) {
+                best = Some((score, c));
+            }
+        }
+        Ok(best.map(|(_, c)| c))
+    }
+
+    /// `calculateArgumentsScore` with no argument index.
+    fn score(&self, params: &[String], args: &[String]) -> R<i64> {
+        let mut score = 0;
+        let min = params.len().min(args.len());
+        if min == 0 && params.len() == args.len() {
+            score += 1;
+        }
+        for i in 0..min {
+            score += if same_type(&args[i], &params[i]) {
+                1000
+            } else if self.derived_from(&args[i], &params[i])? {
+                100
+            } else {
+                1
+            };
+        }
+        Ok(score)
+    }
+
+    /// `ClassNode.isDerivedFrom`.
+    fn derived_from(&self, this: &str, ty: &str) -> R<bool> {
+        if this == "void" {
+            return Ok(ty == "void");
+        }
+        if ty == OBJECT {
+            return Ok(true);
+        }
+        if let (Some(a), Some(b)) = (component_of(this), component_of(ty))
+            && b == OBJECT
+            && !is_primitive(&a)
+        {
+            return Ok(true);
+        }
+        let mut node = Some(this.to_owned());
+        let mut guard = 0;
+        while let Some(n) = node {
+            if same_type(ty, &n) {
+                return Ok(true);
+            }
+            guard += 1;
+            if guard > 64 {
+                return Err(Fallback(line!()));
+            }
+            node = self.super_class(&n)?;
+        }
+        Ok(false)
+    }
+
+    /// The class a type name stands for.
+    fn class(&self, name: &str) -> R<Class> {
+        if let Some(c) = self.workspace_class(name)? {
+            return Ok(Class::Workspace(c));
+        }
+        Ok(match self.types.external(name) {
+            Some(f) => Class::External(f),
+            None => Class::Unresolved,
+        })
+    }
+
+    fn super_class(&self, name: &str) -> R<Option<String>> {
+        if name == OBJECT || is_primitive(name) {
+            return Ok(None);
+        }
+        if component_of(name).is_some() {
+            return Ok(Some(OBJECT.into()));
+        }
+        Ok(match self.class(name)? {
+            Class::Workspace(c) => self.fact(c, "super").map(str::to_owned),
+            Class::External(f) => f.super_class.as_ref().map(|s| s.name.clone()),
+            Class::Unresolved => Some(OBJECT.into()),
+        })
+    }
+
+    /// `ClassNode.getMethods(name)`: declared ones, then up the superclass chain.
+    fn methods(&self, ty: &str, name: &str) -> R<Vec<Candidate>> {
+        let mut out = Vec::new();
+        let mut current = Some(ty.to_owned());
+        let mut guard = 0;
+        while let Some(t) = current {
+            guard += 1;
+            if guard > 64 || component_of(&t).is_some() {
+                return Err(Fallback(line!()));
+            }
+            if is_primitive(&t) {
+                break;
+            }
+            current = match self.class(&t)? {
+                Class::Workspace(c) => {
+                    self.hidden(c, name)?;
+                    for m in self.children(c) {
+                        if self.kind(m) == "MethodNode"
+                            && self.node(m).name.as_deref() == Some(name)
+                        {
+                            out.push(self.candidate(m)?);
+                        }
+                    }
+                    self.fact(c, "super").map(str::to_owned)
+                }
+                Class::External(facts) => {
+                    for m in facts.methods.iter().filter(|m| m.name == name) {
+                        let ret = m
+                            .return_type
+                            .as_ref()
+                            .map_or("void", |r| &r.name)
+                            .to_owned();
+                        out.push(Candidate {
+                            def: Def::Unplaced(Unplaced::Method { ret: ret.clone() }),
+                            params: m.parameters.iter().map(|p| p.ty.name.clone()).collect(),
+                            ret,
+                        });
+                    }
+                    facts.super_class.as_ref().map(|s| s.name.clone())
+                }
+                Class::Unresolved => Some(OBJECT.into()),
+            };
+        }
+        Ok(out)
+    }
+
+    /// `ClassNode.getDeclaredConstructors()`.
+    fn constructors(&self, ty: &str) -> R<Vec<Candidate>> {
+        if is_primitive(ty) || component_of(ty).is_some() {
+            return Err(Fallback(line!()));
+        }
+        match self.class(ty)? {
+            Class::Workspace(c) => {
+                self.hidden(c, "<init>")?;
+                self.children(c)
+                    .into_iter()
+                    .filter(|m| self.kind(*m) == "ConstructorNode")
+                    .map(|m| self.candidate(m))
+                    .collect()
+            }
+            Class::External(facts) => Ok(facts
+                .constructors
+                .iter()
+                .map(|m| Candidate {
+                    def: Def::Unplaced(Unplaced::Method { ret: "void".into() }),
+                    params: m.parameters.iter().map(|p| p.ty.name.clone()).collect(),
+                    ret: "void".into(),
+                })
+                .collect()),
+            Class::Unresolved => Ok(vec![]),
+        }
+    }
+
+    /// Groovy generates some members as synthetic, so the index does not show them; a lookup
+    /// that could find one is left to Java: the dispatchers of a class with inner classes
+    /// (`this$dist$...`), the missing-member handlers of inner classes, enum bridge
+    /// constructors.
+    fn hidden(&self, class: At, member: &str) -> R<()> {
+        let enum_class = self.node(class).modifiers & ACC_ENUM != 0;
+        let generated = member.starts_with("this$")
+            || member.starts_with('$')
+            || member == "methodMissing"
+            || member == "propertyMissing"
+            || (member == "<init>" && enum_class);
+        if generated {
+            return Err(Fallback(line!()));
+        }
+        Ok(())
+    }
+
+    fn candidate(&self, m: At) -> R<Candidate> {
+        let params = self
+            .children(m)
+            .into_iter()
+            .filter(|p| self.kind(*p) == "Parameter")
+            .map(|p| {
+                self.fact(p, "paramType")
+                    .map(str::to_owned)
+                    .ok_or(Fallback(line!()))
+            })
+            .collect::<R<_>>()?;
+        Ok(Candidate {
+            def: Def::Node(m),
+            params,
+            ret: self
+                .fact(m, "returnType")
+                .ok_or(Fallback(line!()))?
+                .to_owned(),
+        })
+    }
+
+    /// `getPropertyFromExpression`, then `getFieldFromExpression`.
+    fn member_of_property(&self, expr: At) -> R<Option<Def>> {
+        let name = self.node(expr).name.clone().unwrap_or_default();
+        if name.is_empty() {
+            return Err(Fallback(line!()));
+        }
+        let object = self.child(expr, 0).ok_or(Fallback(line!()))?;
+        let Some(t) = self.type_of(object)? else {
+            return Ok(None);
+        };
+        if is_primitive(&t) || component_of(&t).is_some() {
+            return Err(Fallback(line!()));
+        }
+        // only source classes have properties
+        if let Class::Workspace(c) = self.class(&t)? {
+            let property = self.children(c).into_iter().find(|p| {
+                self.kind(*p) == "PropertyNode" && self.node(*p).name.as_deref() == Some(&name)
+            });
+            if let Some(p) = property {
+                return Ok(Some(Def::Node(p)));
+            }
+        }
+        self.field(&t, &name)
+    }
+
+    /// `ClassNode.getField(name)`: declared, then up the superclass chain.
+    fn field(&self, ty: &str, name: &str) -> R<Option<Def>> {
+        let mut current = Some(ty.to_owned());
+        let mut guard = 0;
+        while let Some(t) = current {
+            guard += 1;
+            if guard > 64 || component_of(&t).is_some() {
+                return Err(Fallback(line!()));
+            }
+            if is_primitive(&t) {
+                return Ok(None);
+            }
+            current = match self.class(&t)? {
+                Class::Workspace(c) => {
+                    self.hidden(c, name)?;
+                    if let Some(d) = self.declared_field(c, name)? {
+                        return Ok(Some(d));
+                    }
+                    self.fact(c, "super").map(str::to_owned)
+                }
+                Class::External(facts) => {
+                    if let Some(f) = facts.fields.iter().find(|f| f.name == name) {
+                        return Ok(Some(Def::Unplaced(Unplaced::Variable {
+                            origin: f.ty.name.clone(),
+                        })));
+                    }
+                    facts.super_class.as_ref().map(|s| s.name.clone())
+                }
+                Class::Unresolved => Some(OBJECT.into()),
+            };
+        }
+        Ok(None)
+    }
+
+    /// `getDeclaredField`: a field, or a property's backing field.
+    fn declared_field(&self, class: At, name: &str) -> R<Option<Def>> {
+        let members = self.children(class);
+        let named = |kind: &str| {
+            members
+                .iter()
+                .find(|m| self.kind(**m) == kind && self.node(**m).name.as_deref() == Some(name))
+                .copied()
+        };
+        if let Some(f) = named("FieldNode") {
+            return Ok(Some(Def::Node(f)));
+        }
+        Ok(named("PropertyNode").map(Def::Backing))
+    }
+}
+
+type Pos = (i64, i64);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum EqKey {
+    Node(At),
+    Class(String),
+}
+
+fn is_class(kind: &str) -> bool {
+    kind.ends_with("ClassNode")
+}
+
+fn is_property_expression(kind: &str) -> bool {
+    kind == "PropertyExpression" || kind == "AttributeExpression"
+}
+
+fn is_primitive(name: &str) -> bool {
+    matches!(
+        name,
+        "int" | "long" | "short" | "byte" | "char" | "boolean" | "float" | "double" | "void"
+    )
+}
+
+/// The component type of an array type name (`[Ljava.lang.String;`, `[I`, `Foo[]`).
+fn component_of(name: &str) -> Option<String> {
+    if let Some(c) = name.strip_suffix("[]") {
+        return Some(c.to_owned());
+    }
+    let rest = name.strip_prefix('[')?;
+    Some(match rest.as_bytes().first()? {
+        b'L' => rest.get(1..rest.len().saturating_sub(1))?.to_owned(),
+        b'[' => rest.to_owned(),
+        b'I' => "int".into(),
+        b'J' => "long".into(),
+        b'S' => "short".into(),
+        b'B' => "byte".into(),
+        b'C' => "char".into(),
+        b'Z' => "boolean".into(),
+        b'F' => "float".into(),
+        b'D' => "double".into(),
+        _ => return None,
+    })
+}
+
+/// `ClassNode.equals`: arrays by component, others by name.
+fn same_type(a: &str, b: &str) -> bool {
+    match (component_of(a), component_of(b)) {
+        (Some(x), Some(y)) => same_type(&x, &y),
+        (None, None) => a == b,
+        _ => false,
+    }
+}
+
+/// `GroovyLanguageServerUtils.createGroovyPosition`.
+fn position(line: i64, column: i64) -> Option<Pos> {
+    if line == -1 {
+        return None;
+    }
+    let column = if column == -1 { 0 } else { column };
+    Some((
+        if line > 0 { line - 1 } else { line },
+        if column > 0 { column - 1 } else { column },
+    ))
+}
+
+/// `astNodeToRange`.
+fn range(n: &Node) -> Option<(Pos, Pos)> {
+    let start = position(n.line, n.column)?;
+    let end = position(n.last_line, n.last_column).unwrap_or(start);
+    Some((start, end))
+}
+
+fn location(uri: &str, n: &Node) -> Value {
+    let (s, e) = range(n).unwrap_or(((0, 0), (0, 0)));
+    json!({
+        "range": {
+            "end": {"character": e.1, "line": e.0},
+            "start": {"character": s.1, "line": s.0},
+        },
+        "uri": uri,
+    })
+}
+
+/// `Positions.COMPARATOR`.
+fn compare(a: Pos, b: Pos) -> i32 {
+    if a.0 != b.0 {
+        return (a.0 - b.0).signum() as i32;
+    }
+    (a.1 - b.1).signum() as i32
+}
+
+/// `TimSort` below `MIN_MERGE`: the initial run (reversed when strictly descending), then a
+/// binary insertion sort. The comparator need not be consistent, so this order is the one Java
+/// gets.
+fn binary_sort<T: Copy>(a: &mut [T], cmp: impl Fn(&T, &T) -> i32) {
+    let n = a.len();
+    if n < 2 {
+        return;
+    }
+    // countRunAndMakeAscending
+    let mut run = 2;
+    if cmp(&a[1], &a[0]) < 0 {
+        while run < n && cmp(&a[run], &a[run - 1]) < 0 {
+            run += 1;
+        }
+        a[..run].reverse();
+    } else {
+        while run < n && cmp(&a[run], &a[run - 1]) >= 0 {
+            run += 1;
+        }
+    }
+    for start in run..n {
+        let pivot = a[start];
+        let (mut left, mut right) = (0, start);
+        while left < right {
+            let mid = (left + right) / 2;
+            if cmp(&pivot, &a[mid]) < 0 {
+                right = mid;
+            } else {
+                left = mid + 1;
+            }
+        }
+        a.copy_within(left..start, left + 1);
+        a[left] = pivot;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn binary_sort_is_stable_and_sorts() {
+        let mut v = vec![(3, 'a'), (1, 'b'), (3, 'c'), (2, 'd'), (1, 'e')];
+        binary_sort(&mut v, |x, y| x.0 - y.0);
+        assert_eq!(v, vec![(1, 'b'), (1, 'e'), (2, 'd'), (3, 'a'), (3, 'c')]);
+        let mut d = vec![5, 4, 3, 2, 1];
+        binary_sort(&mut d, |x, y| x - y);
+        assert_eq!(d, vec![1, 2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn array_names_give_their_component() {
+        assert_eq!(
+            component_of("[Ljava.lang.String;").as_deref(),
+            Some("java.lang.String")
+        );
+        assert_eq!(component_of("[I").as_deref(), Some("int"));
+        assert_eq!(component_of("Foo[]").as_deref(), Some("Foo"));
+        assert_eq!(component_of("Foo"), None);
+        assert!(same_type("Foo[]", "[LFoo;"));
+    }
+
+    #[test]
+    fn positions_convert_as_groovy_positions_do() {
+        assert_eq!(position(1, 1), Some((0, 0)));
+        assert_eq!(position(3, -1), Some((2, 0)));
+        assert_eq!(position(-1, 4), None);
+    }
+}

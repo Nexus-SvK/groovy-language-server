@@ -29,6 +29,7 @@ Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.
 | [017](DECISIONS.md#adr-017-do-not-reproduce-groovys-crash-on-trait-and-default-method-implementations) | Do not reproduce Groovy's crash on trait/default-method implementations |
 | [018](DECISIONS.md#adr-018-syntax-errors-come-from-a-port-of-groovys-own-grammar) | Syntax errors come from a port of Groovy's own grammar |
 | [019](DECISIONS.md#adr-019-ported-units-answer-through-a-mirror-of-the-servers-state-java-still-sees-every-message) | Ported units answer through a mirror of the server's state |
+| [020](DECISIONS.md#adr-020-navigation-answers-only-from-files-java-linked-and-from-facts-held-to-the-sessions) | Navigation answers only from files Java linked, and from facts held to the sessions |
 
 ## Units
 
@@ -43,7 +44,7 @@ Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
 | 4 | Front end: name and type resolution (to what CANONICALIZATION gives the providers) | 2, 3 | done 2026-12-16 (rust/resolve): 87/87 compared oracle cases match exactly, incl. generated inner-class and enum members; 1 case excluded by ADR-017 |
 | 5 | Diagnostics (syntax and resolution errors) | 2, 4 | done 2026-12-17: syntax errors come from a port of Groovy's own grammar and ANTLR runtime (rust/grammar, ADR-018, milestones 5a-5f below) and resolution errors are exact (87/87); all broken files match the Java server except b0055 (ResolveVisitor's abstract-interface instantiation, a resolution check not ported) |
 | 6 | documentSymbol, workspace symbol | 2 | done 2026-12-17: rust/workspace mirrors the server's state (ADR-019) and answers both methods; 44/44 recorded answers match offline (rust/workspace/tests/sessions.rs) and through the front door: 72/72 replay, fallback rate 92% (518 of 562 messages; was 100%). Six new sessions `Manual.symbols.*` (kinds, script, broken_order, disk, range_edit, config) |
-| 7 | definition, typeDefinition | 4 | open |
+| 7 | definition, typeDefinition | 4 | done 2026-12-17: rust/workspace/src/nav.rs ports DefinitionProvider, TypeDefinitionProvider, getNodeAtLineAndColumn (TimSort's binary insertion sort, ClassNode equality by name) and GroovyASTUtils (getDefinition, getTypeOfNode, overload scoring, getMethods/getField up the superclass chain into class-path classes) over the node index (ADR-020). 4000 of 4008 recorded answers match offline; 8 left to Java on purpose (a parameter default value's type). Front door: 77/77 replay; Java answers 513 of 4557 client messages (11%), 475 of 562 on the sessions before this unit (was 518). Five new sessions `Manual.definition.*` (members, cross_file, script, shapes, every_position: both methods at every position of three files). A deliberately wrong port (backing field URI) fails replay |
 | 8 | hover | 4 | open |
 | 9 | references, rename | 4 | open |
 | 10 | signatureHelp | 4 | open |
@@ -123,7 +124,8 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   (`rust/app-cases/lsp/sessions/GroovyServices*.client.jsonl`); src/ is not changed.
 - `rust/recorder/sessions.py` writes the hand-made sessions (`Manual.*`): idiomatic Groovy
   (closures, GStrings, default parameters, scripts), hover, references, rename, document and
-  workspace symbols, several files, didChange/didClose, syntax and unresolved-class errors, emoji
+  workspace symbols, definition and type definition (at every word, and at every position of
+  three files), several files, didChange/didClose, syntax and unresolved-class errors, emoji
   and CRLF positions, positions outside the document, files on disk, a classpath jar via
   didChangeConfiguration, unknown methods. A `<name>.files/` folder next to a session is copied
   into the workspace; `{rootpath}` is the workspace as a plain path.
@@ -146,7 +148,7 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   LSP server on stdio (ADR-002). It relays frames byte for byte and gives every client message to
   the state mirror (`rust/workspace`); `UNITS` in `rust/app/src/main.rs` is where a ported unit
   claims its methods, whose Rust answers replace Java's responses (ADR-019). Kill switch:
-  `RUST_ANYTHING_UNIT_SYMBOLS=original`.
+  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`.
 - Replay it, with its fallback journal for the fallback rate:
 
   ```sh

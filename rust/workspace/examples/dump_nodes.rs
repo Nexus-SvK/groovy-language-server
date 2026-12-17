@@ -1,5 +1,5 @@
 //! Prints the class and member nodes the mirror indexes for a file:
-//! `cargo run --example dump_nodes -- <file.groovy>`.
+//! `cargo run --example dump_nodes -- <file.groovy> [--all]` (`--all`: every node, as JSON).
 use groovyls_resolve::{Source, compile, dump};
 
 fn main() -> Result<(), String> {
@@ -20,7 +20,9 @@ fn main() -> Result<(), String> {
     for f in d["files"].as_array().into_iter().flatten() {
         for (i, n) in f["nodes"].as_array().into_iter().flatten().enumerate() {
             let k = n["kind"].as_str().unwrap_or_default();
-            if k.contains("Class")
+            if std::env::args().any(|a| a == "--all") {
+                println!("{i} {n}");
+            } else if k.contains("Class")
                 || matches!(
                     k,
                     "MethodNode" | "ConstructorNode" | "FieldNode" | "PropertyNode"

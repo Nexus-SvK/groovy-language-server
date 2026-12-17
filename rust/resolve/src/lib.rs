@@ -193,13 +193,20 @@ pub fn dump(c: &Compiled) -> Value {
         .files
         .iter()
         .map(|f| {
-            let nodes: Vec<Value> = f
-                .module
-                .as_ref()
-                .map(index::index)
-                .unwrap_or_default()
+            let entries = f.module.as_ref().map(index::index).unwrap_or_default();
+            // initial values by address, for `initialAddr` (navigation, not in the oracle)
+            let mut first: HashMap<usize, usize> = HashMap::new();
+            let mut seen: HashMap<Key, usize> = HashMap::new();
+            let mut dup: Vec<Option<usize>> = Vec::with_capacity(entries.len());
+            for (i, e) in entries.iter().enumerate() {
+                first.entry(e.key.0).or_insert(i);
+                let f = *seen.entry(e.key).or_insert(i);
+                dup.push((f != i).then_some(f));
+            }
+            let nodes: Vec<Value> = entries
                 .into_iter()
-                .map(|e| {
+                .zip(dup)
+                .map(|(e, dup)| {
                     let mut n = Map::new();
                     n.insert("kind".into(), json!(e.kind));
                     n.insert("line".into(), json!(e.span.line));
@@ -219,6 +226,19 @@ pub fn dump(c: &Compiled) -> Value {
                     }
                     if let Some(facts) = f.facts.get(&e.key) {
                         n.extend(facts.clone());
+                    }
+                    // the same node visited again (navigation, not in the oracle)
+                    if let Some(f) = dup {
+                        n.insert("dup".into(), json!(f));
+                    }
+                    if let Some(addr) = n.remove("initialAddr") {
+                        let at = addr.as_u64().and_then(|a| first.get(&(a as usize)));
+                        if let Some(i) = at {
+                            n.insert("initial".into(), json!(i));
+                        } else if !addr.is_null() {
+                            // an initial value the visitor did not index
+                            n.insert("initial".into(), json!("unindexed"));
+                        }
                     }
                     Value::Object(n)
                 })

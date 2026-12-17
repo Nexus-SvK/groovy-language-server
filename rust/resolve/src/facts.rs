@@ -33,6 +33,49 @@ struct Var {
     /// The type a use of it gets: a local's declared type boxed (its declaring expression's
     /// type), a field's or parameter's type as is.
     use_type: String,
+    /// Where the declaration is, for navigation (not in the oracle): `accessedSpan` and, for a
+    /// field, `accessedClass`.
+    target: Value,
+}
+
+fn target(span: Span, owner: Option<&str>) -> Value {
+    if span.line == -1 {
+        return Value::Null;
+    }
+    let mut t = json!({"accessedSpan": [span.line, span.column, span.last_line, span.last_column]});
+    if let Some(o) = owner {
+        t["accessedClass"] = json!(o);
+    }
+    t
+}
+
+/// The index identity of an initial value (not in the oracle): its node's address.
+fn initial_addr(e: Option<&Expr>) -> Value {
+    match e {
+        Some(Expr {
+            kind: ExprKind::Shared(inner),
+            ..
+        }) => json!(std::rc::Rc::as_ptr(inner) as usize),
+        Some(e) => json!(std::ptr::from_ref(e) as usize),
+        None => Value::Null,
+    }
+}
+
+/// A parameter's declaration: the visitor does not index every parameter (closures, loops).
+fn param_target(p: &Parameter) -> Value {
+    let mut t = target(p.span, None);
+    if let Value::Object(m) = &mut t {
+        m.insert("accessedHasDefault".into(), json!(p.default.is_some()));
+    }
+    t
+}
+
+/// A use's facts with its variable's declaration added.
+fn with_target(mut facts: Value, target: &Value) -> Value {
+    if let (Value::Object(f), Value::Object(t)) = (&mut facts, target) {
+        f.extend(t.clone());
+    }
+    facts
 }
 
 #[derive(Default, Clone)]
@@ -345,7 +388,8 @@ impl Walker<'_, '_> {
             }
             self.put(
                 key(&*p, "PropertyNode"),
-                json!({"fieldType": t.name, "originType": t.name, "modifiers": mods}),
+                json!({"fieldType": t.name, "originType": t.name, "modifiers": mods,
+                       "dynamic": p.meta.type_name.is_none(), "initialAddr": initial_addr(p.initial.as_ref())}),
             );
             self.doc(key(&*p, "PropertyNode"), &p.meta.clone());
             if let Some(e) = p.initial.as_mut() {
@@ -390,9 +434,11 @@ impl Walker<'_, '_> {
                     | ACC_FINAL
                     | if f.span.line == -1 { 0 } else { ACC_ENUM };
             }
+            let dynamic = f.meta.type_name.is_none() && f.type_name.is_empty();
             self.put(
                 key(&*f, "FieldNode"),
-                json!({"fieldType": t.name, "originType": t.name, "modifiers": mods}),
+                json!({"fieldType": t.name, "originType": t.name, "modifiers": mods,
+                       "dynamic": dynamic, "initialAddr": initial_addr(f.initial.as_ref())}),
             );
             self.doc(key(&*f, "FieldNode"), &f.meta.clone());
             if let Some(e) = f.initial.as_mut() {
@@ -444,6 +490,7 @@ impl Walker<'_, '_> {
                 use_type: origin.clone(),
                 origin,
                 dynamic: false,
+                target: param_target(p),
             };
         }
         // Generated parameters carry their type in `type_name`; caught variables have no
@@ -462,7 +509,8 @@ impl Walker<'_, '_> {
         };
         self.put(
             pkey,
-            json!({"paramType": t.name, "originType": t.name, "dynamic": typed.is_none()}),
+            json!({"paramType": t.name, "originType": t.name, "dynamic": typed.is_none(),
+                   "hasDefault": p.default.is_some()}),
         );
         Var {
             name: p.name.clone(),
@@ -470,6 +518,7 @@ impl Walker<'_, '_> {
             use_type: t.name.clone(),
             origin: t.name,
             dynamic: typed.is_none(),
+            target: param_target(p),
         }
     }
 
@@ -663,6 +712,7 @@ impl Walker<'_, '_> {
                         use_type: origin.clone(),
                         origin,
                         dynamic: t.is_none(),
+                        target: target(*span, Some(&name_of_class)),
                     });
                 }
                 let sup = self.unit.super_of(src);
@@ -909,6 +959,7 @@ impl Walker<'_, '_> {
                             origin: OBJECT.into(),
                             dynamic: true,
                             use_type: OBJECT.into(),
+                            target: Value::Null,
                         });
                     }
                 }
@@ -1012,9 +1063,10 @@ impl Walker<'_, '_> {
             None
         };
         match var {
-            Some(v) => {
-                json!({"type": v.use_type, "originType": v.origin, "dynamic": v.dynamic, "accessed": v.describe})
-            }
+            Some(v) => with_target(
+                json!({"type": v.use_type, "originType": v.origin, "dynamic": v.dynamic, "accessed": v.describe}),
+                &v.target,
+            ),
             None if self.resolved => {
                 json!({"type": OBJECT, "originType": OBJECT, "dynamic": true, "accessed": format!("dynamic {name}")})
             }
@@ -1121,9 +1173,13 @@ impl Walker<'_, '_> {
                     Value::Null
                 };
                 let addr = std::rc::Rc::as_ptr(&inner) as usize;
+                let t = target(inner.span, None);
                 self.put(
                     (addr, "VariableExpression"),
-                    json!({"type": wrapper(&origin), "originType": origin, "dynamic": written.is_none(), "accessed": accessed}),
+                    with_target(
+                        json!({"type": wrapper(&origin), "originType": origin, "dynamic": written.is_none(), "accessed": accessed}),
+                        &t,
+                    ),
                 );
                 self.declare(Var {
                     name: name.clone(),
@@ -1131,6 +1187,7 @@ impl Walker<'_, '_> {
                     use_type: wrapper(&origin).to_owned(),
                     origin,
                     dynamic: written.is_none(),
+                    target: t,
                 });
                 continue;
             }
@@ -1156,9 +1213,13 @@ impl Walker<'_, '_> {
             } else {
                 Value::Null
             };
+            let t = target(v.span, None);
             self.put(
                 key(&*v, "VariableExpression"),
-                json!({"type": wrapper(&origin), "originType": origin, "dynamic": dynamic, "accessed": accessed}),
+                with_target(
+                    json!({"type": wrapper(&origin), "originType": origin, "dynamic": dynamic, "accessed": accessed}),
+                    &t,
+                ),
             );
             self.declare(Var {
                 name,
@@ -1166,6 +1227,7 @@ impl Walker<'_, '_> {
                 use_type: wrapper(&origin).to_owned(),
                 origin,
                 dynamic,
+                target: t,
             });
         }
     }

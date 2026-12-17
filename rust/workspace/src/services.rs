@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use groovyls_classpath::{ClassPath, Jdk};
 use serde_json::Value;
 
+use crate::nav::Nav;
 use crate::symbols;
 use crate::tracker::Tracker;
 use crate::unit::Unit;
@@ -108,10 +109,42 @@ impl Services {
                 if m == "textDocument/documentSymbol" {
                     return symbols::document_symbols(self.visitor.as_ref(), doc_uri);
                 }
+                if m == "textDocument/definition" || m == "textDocument/typeDefinition" {
+                    return self.definition(m == "textDocument/typeDefinition", doc_uri, params);
+                }
             }
             _ => {}
         }
         None
+    }
+
+    /// `DefinitionProvider` / `TypeDefinitionProvider`.
+    fn definition(&self, type_definition: bool, doc_uri: &str, params: &Value) -> Option<Value> {
+        let Some(visitor) = self.visitor.as_ref() else {
+            return Some(Value::Array(vec![]));
+        };
+        let (_, cp) = self.cp.as_ref()?;
+        let line = params["position"]["line"].as_i64()?;
+        let character = params["position"]["character"].as_i64()?;
+        let types = groovyls_resolve::types::Unit::new(cp);
+        let added = self
+            .unit
+            .as_ref()
+            .map(|u| u.added.clone())
+            .unwrap_or_default();
+        let nav = Nav::new(visitor, &types, &added, &uri::key(doc_uri));
+        match nav.definition(type_definition, doc_uri, line, character) {
+            Ok(v) => Some(v),
+            Err(f) => {
+                if std::env::var_os("GROOVYLS_NAV_DEBUG").is_some() {
+                    eprintln!(
+                        "definition {line}:{character} left to Java at nav.rs:{}",
+                        f.0
+                    );
+                }
+                None
+            }
+        }
     }
 
     fn configure(&mut self, settings: &Value) {
@@ -219,13 +252,20 @@ impl Services {
             .collect();
     }
 
+    fn added(&self, key: &str) -> u64 {
+        self.unit
+            .as_ref()
+            .and_then(|u| u.added.get(key).copied())
+            .unwrap_or(0)
+    }
+
     fn visit_all(&mut self) {
         if self.unit.is_none() {
             return;
         }
         let mut v = Visitor::default();
         for (k, u, n) in &self.compiled {
-            v.put(k.clone(), u.clone(), n);
+            v.put(k.clone(), u.clone(), n, self.added(k));
         }
         self.visitor = Some(v);
     }
@@ -238,15 +278,20 @@ impl Services {
         if self.unit.is_none() {
             return;
         }
+        let added: Vec<u64> = self
+            .compiled
+            .iter()
+            .map(|(k, _, _)| self.added(k))
+            .collect();
         let Some(v) = self.visitor.as_mut() else {
             return;
         };
         for k in keys {
             v.remove(k);
         }
-        for (k, u, n) in &self.compiled {
+        for ((k, u, n), a) in self.compiled.iter().zip(added) {
             if keys.contains(k) {
-                v.put(k.clone(), u.clone(), n);
+                v.put(k.clone(), u.clone(), n, a);
             }
         }
     }

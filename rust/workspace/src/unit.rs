@@ -3,7 +3,7 @@
 //! and added again at the end. Compiling gives each source's AST node index (as the resolution
 //! oracle prints it), or none when Groovy built no AST for it.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use groovyls_classpath::ClassPath;
@@ -33,11 +33,17 @@ pub struct SourceEntry {
 #[derive(Debug, Default)]
 pub struct Unit {
     pub sources: Vec<SourceEntry>,
+    /// When each source (by URI key) was last added as a new `SourceUnit`: Groovy parses and
+    /// resolves only those again; the other modules are kept, with the class nodes they resolved
+    /// against at that time.
+    pub added: HashMap<String, u64>,
+    updates: u64,
 }
 
 impl Unit {
     /// `CompilationUnit.addSource`: a source with the same name is replaced in place.
     fn add(&mut self, e: SourceEntry) {
+        self.added.insert(uri::key(&e.uri), self.updates);
         match self.sources.iter_mut().find(|s| s.name == e.name) {
             Some(s) => *s = e,
             None => self.sources.push(e),
@@ -57,6 +63,7 @@ impl Unit {
         tracker: &Tracker,
         changed: Option<&HashSet<String>>,
     ) {
+        self.updates += 1;
         if let Some(c) = changed {
             self.remove_changed(c);
         }

@@ -40,10 +40,16 @@ enum Route {
 }
 
 /// The methods each ported unit answers, with the unit's kill-switch name.
-const UNITS: &[(&str, &[&str])] = &[(
-    "SYMBOLS",
-    &["textDocument/documentSymbol", "workspace/symbol"],
-)];
+const UNITS: &[(&str, &[&str])] = &[
+    (
+        "SYMBOLS",
+        &["textDocument/documentSymbol", "workspace/symbol"],
+    ),
+    (
+        "DEFINITION",
+        &["textDocument/definition", "textDocument/typeDefinition"],
+    ),
+];
 
 fn unit_enabled(name: &str) -> bool {
     std::env::var(format!("RUST_ANYTHING_UNIT_{name}")).map_or(true, |v| v != "original")
@@ -272,6 +278,10 @@ mod tests {
         assert_eq!(
             route(&json!({"id": 4, "method": "workspace/symbol"})),
             Route::Rust("SYMBOLS")
+        );
+        assert_eq!(
+            route(&json!({"id": 5, "method": "textDocument/typeDefinition"})),
+            Route::Rust("DEFINITION")
         );
     }
 }

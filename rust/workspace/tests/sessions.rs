@@ -1,7 +1,8 @@
-//! Unit 6: every `documentSymbol` and `workspace/symbol` answer in the recorded sessions
-//! (rust/app-cases/lsp/sessions, recorded from the Java server on JDK 21) must come out of
-//! `Services` fed the same client messages: same symbols, in any order (ADR-003). Where `Services`
-//! leaves the answer to Java (`None`), the session is listed in `FALLBACK`.
+//! Every answer of a ported method in the recorded sessions (rust/app-cases/lsp/sessions,
+//! recorded from the Java server on JDK 21) must come out of `Services` fed the same client
+//! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition.
+//! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
+//! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,8 +12,19 @@ use serde_json::{Value, json};
 
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
-/// Requests answered by Java on purpose, with why.
-const FALLBACK: &[(&str, &str)] = &[];
+/// Requests answered by Java on purpose (session, request ids), with why.
+const FALLBACK: &[(&str, std::ops::RangeInclusive<i64>, &str)] = &[
+    (
+        "Manual.definition.members",
+        246..=247,
+        "`q.foo()`: q's type comes from its default value, which the index does not hold",
+    ),
+    (
+        "Manual.definition.every_position",
+        1784..=1789,
+        "`q.foo()`: q's type comes from its default value, which the index does not hold",
+    ),
+];
 
 fn read_jsonl(p: &Path) -> Vec<Value> {
     fs::read_to_string(p)
@@ -72,6 +84,21 @@ fn sorted(mut v: Value) -> Value {
 
 #[test]
 fn symbols_match_the_recorded_sessions() -> Result<(), String> {
+    compare(
+        &["textDocument/documentSymbol", "workspace/symbol"],
+        "symbol",
+    )
+}
+
+#[test]
+fn definitions_match_the_recorded_sessions() -> Result<(), String> {
+    compare(
+        &["textDocument/definition", "textDocument/typeDefinition"],
+        "definition",
+    )
+}
+
+fn compare(methods: &[&str], what: &str) -> Result<(), String> {
     if !Path::new(JDK).exists() {
         eprintln!("skipped: the oracle's JDK ({JDK}) is not installed");
         return Ok(());
@@ -91,17 +118,13 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
     let jdk = groovyls_classpath::jdk::find_jdk(Some(Path::new(JDK))).map(|(j, _)| j);
     let mut failures = Vec::new();
     let mut compared = 0;
+    let mut left = 0;
     for (n, name) in names.iter().enumerate() {
         let client = read_jsonl(&dir.join(format!("{name}.client.jsonl")));
         let messages = wrap(&client);
         let symbol_ids: Vec<i64> = messages
             .iter()
-            .filter(|m| {
-                matches!(
-                    m["method"].as_str(),
-                    Some("textDocument/documentSymbol" | "workspace/symbol")
-                )
-            })
+            .filter(|m| m["method"].as_str().is_some_and(|x| methods.contains(&x)))
             .filter_map(|m| m["id"].as_i64())
             .collect();
         if symbol_ids.is_empty() {
@@ -135,8 +158,10 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
         }
         let _ = fs::remove_dir_all(&ws);
         let server = read_jsonl(&dir.join(format!("{name}.server.jsonl")));
-        let fallback = FALLBACK.iter().any(|(f, _)| *f == name);
         for (id, answer) in answers {
+            let fallback = FALLBACK
+                .iter()
+                .any(|(f, ids, _)| *f == name && ids.contains(&id));
             compared += 1;
             let expected = server
                 .iter()
@@ -144,11 +169,16 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
                 .map(|s| s["result"].clone())
                 .unwrap_or(Value::Null);
             let Some(mine) = answer else {
-                if !fallback {
+                if fallback {
+                    left += 1;
+                } else {
                     failures.push(format!("{name} #{id}: left to Java"));
                 }
                 continue;
             };
+            if fallback {
+                failures.push(format!("{name} #{id}: answered, remove it from FALLBACK"));
+            }
             let mine: Value = serde_json::from_str(
                 &mine
                     .to_string()
@@ -156,13 +186,19 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
                     .replace(&root_path, "{rootpath}"),
             )
             .map_err(|e| e.to_string())?;
+            if std::env::var("GROOVYLS_SHOW").is_ok_and(|v| name.contains(&v)) {
+                eprintln!("{name} #{id}: {mine}");
+            }
             if sorted(mine.clone()) != sorted(expected.clone()) {
                 failures.push(format!("{name} #{id}:\n  java {expected}\n  rust {mine}"));
             }
         }
     }
     if failures.is_empty() {
-        eprintln!("{compared} symbol answers match");
+        eprintln!(
+            "{} {what} answers match, {left} left to Java",
+            compared - left
+        );
         Ok(())
     } else {
         Err(format!(

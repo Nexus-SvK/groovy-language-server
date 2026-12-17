@@ -316,6 +316,134 @@ public class Widget {
 }
 """
 
+DEFS = """class Base {
+    String baseProp
+    int baseField = 3
+    String hello(Object o) { "o" }
+}
+
+class Item extends Base {
+    def name = "n"
+    Item next
+    def later = Item.make()
+    static Item make() { new Item() }
+    Item() {}
+    Item(String s) { name = s }
+    Item(Integer i) {}
+    String hello(String s) { s }
+    String hello(int i) { "i" }
+    String toString() { name }
+    def run(Item p, q = 1) {
+        def a = new Item("x")
+        a.hello("s"); a.hello(1); a.hello(new Object())
+        a.baseProp; a.baseField; a.next.name; a.@name
+        def b = Item.make()
+        b.toString()
+        def c = a.next
+        c.hello(2)
+        this.name; name; baseProp; later.hello("z")
+        Item[] arr = [a]
+        arr[0].hello("q")
+        [1, 2].each { it.toString() }
+        "str".trim().length()
+        new Item(5); new Base()
+        def d
+        d.foo(); p.hello(q); q.foo()
+        def (x, y) = [1, 2]
+        x.foo(); String.valueOf(1)
+        int[] nums = [1]
+        nums[0]
+    }
+}
+"""
+
+DEF_LIB = """package shapes
+
+class Shape {
+    String label
+    Shape copy() { new Shape(label: label) }
+    double area() { 0 }
+}
+
+class Square extends Shape {
+    double side
+    double area() { side * side }
+}
+"""
+
+DEF_MAIN = """import shapes.Shape
+import shapes.Square as Sq
+
+class Drawing {
+    List<Shape> shapes = []
+    Sq first
+    def draw() {
+        def s = new Sq(side: 2)
+        s.area(); s.copy().label; first.side; s.label
+        Shape t = s.copy()
+        t.area()
+        shapes[0].area()
+    }
+}
+"""
+
+DEF_SCRIPT = """import static java.lang.Math.max
+
+def twice(int v) { v * 2 }
+int counter = 0
+def total = twice(3)
+for (int i = 0; i < 3; i++) { counter += i }
+for (String w in ["a"]) { w.size() }
+try { twice(1) } catch (IllegalStateException e) { e.message }
+def f = { String z -> z.trim() }
+f("x")
+max(1, 2)
+total.toString()
+class Helper { static def help() { 1 } }
+Helper.help()
+"""
+
+DEF_SHAPES = """enum Color {
+    RED, GREEN
+    Color next() { RED }
+}
+
+class Outer {
+    class Inner {
+        def go() { 1 }
+    }
+    def use() {
+        def i = new Inner()
+        i.go()
+        Color.RED.next()
+        def anon = new Object() { def x() { 2 } }
+        anon.x()
+    }
+}
+"""
+
+
+def every_position(name, text, methods=("definition", "typeDefinition")):
+    """A request of each method at every position of text, line ends included."""
+    out = []
+    for line_no, line in enumerate(text.split("\n")):
+        for col in range(len(line) + 1):
+            for method in methods:
+                out.append(req(method, name, {"line": line_no, "character": col}))
+    return out
+
+
+def every_word(name, text, methods=("definition", "typeDefinition")):
+    """A request of each method at the start of each identifier in text."""
+    import re
+    out = []
+    for m in re.finditer(r"[A-Za-z_$][A-Za-z0-9_$]*", text):
+        before = text[:m.start()]
+        pos = {"line": before.count("\n"), "character": len(before) - before.rfind("\n") - 1}
+        for method in methods:
+            out.append(req(method, name, pos))
+    return out
+
 
 def sessions():
     s = {}
@@ -482,6 +610,24 @@ def sessions():
         open_("Alpha.groovy", ALPHA), open_("Beta.groovy", BETA), document_symbol("Beta.groovy"),
         config(["/nonexistent/lib.jar"]), workspace_symbol(""), document_symbol("Alpha.groovy"),
     ]
+    s["definition.members"] = [open_("Defs.groovy", DEFS)] + every_word("Defs.groovy", DEFS)
+    s["definition.cross_file"] = (
+        [open_("shapes/Shapes.groovy", DEF_LIB), open_("Drawing.groovy", DEF_MAIN)]
+        + every_word("Drawing.groovy", DEF_MAIN)
+        + [change("shapes/Shapes.groovy", DEF_LIB.replace("double area() { 0 }", "\n    double area() { 0 }"), 2)]
+        + every_word("Drawing.groovy", DEF_MAIN)
+        + every_word("shapes/Shapes.groovy", DEF_LIB, ("definition",))
+        + [close("shapes/Shapes.groovy")]
+        + every_word("Drawing.groovy", DEF_MAIN, ("definition",))
+    )
+    s["definition.script"] = [open_("Script.groovy", DEF_SCRIPT)] + every_word("Script.groovy", DEF_SCRIPT)
+    s["definition.every_position"] = (
+        [open_("Defs.groovy", DEFS), open_("Shapes.groovy", DEF_SHAPES), open_("Script.groovy", DEF_SCRIPT)]
+        + every_position("Defs.groovy", DEFS)
+        + every_position("Shapes.groovy", DEF_SHAPES)
+        + every_position("Script.groovy", DEF_SCRIPT)
+    )
+    s["definition.shapes"] = [open_("Shapes.groovy", DEF_SHAPES)] + every_word("Shapes.groovy", DEF_SHAPES)
     return s
 
 
