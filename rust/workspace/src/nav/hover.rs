@@ -101,12 +101,14 @@ impl<'a> Nav<'a> {
     /// value (whose type the index does not hold).
     pub(super) fn parameter_type(&self, p: At) -> R<String> {
         let facts = &self.node(p).facts;
-        if facts["dynamic"].as_bool() == Some(true) {
-            match facts["hasDefault"].as_bool() {
+        if facts.dynamic {
+            match facts.has_default {
                 Some(false) => {}
                 Some(true) => {
                     return Ok(self
-                        .fact(p, "defaultType")
+                        .facts(p)
+                        .default_type
+                        .as_deref()
                         .ok_or(Unanswered(line!()))?
                         .to_owned());
                 }
@@ -114,7 +116,9 @@ impl<'a> Nav<'a> {
             }
         }
         Ok(self
-            .fact(p, "originType")
+            .facts(p)
+            .origin_type
+            .as_deref()
             .ok_or(Unanswered(line!()))?
             .to_owned())
     }
@@ -125,8 +129,8 @@ impl<'a> Nav<'a> {
         class_text(
             &self.class_name(at),
             n.modifiers,
-            n.facts["syntheticPublic"].as_bool() == Some(true),
-            self.fact(at, "super"),
+            n.facts.synthetic_public,
+            self.facts(at).super_class.as_deref(),
         )
     }
 
@@ -153,8 +157,12 @@ impl<'a> Nav<'a> {
             let class = self.parent(at).ok_or(Unanswered(line!()))?;
             return Ok(format!("{}({params})", self.class_name(class)));
         }
-        let synthetic_public = n.facts["syntheticPublic"].as_bool() == Some(true);
-        let ret = self.fact(at, "returnType").ok_or(Unanswered(line!()))?;
+        let synthetic_public = n.facts.synthetic_public;
+        let ret = self
+            .facts(at)
+            .return_type
+            .as_deref()
+            .ok_or(Unanswered(line!()))?;
         Ok(format!(
             "{}{} {}({params})",
             method_modifiers(n.modifiers, synthetic_public),
@@ -167,7 +175,7 @@ impl<'a> Nav<'a> {
     pub(super) fn doc(&self, def: &Def) -> Option<&str> {
         match def {
             Def::Node(at) | Def::Backing(at) if self.kind(*at) != "VariableExpression" => {
-                self.node(*at).facts["doc"].as_str()
+                self.node(*at).facts.doc.as_deref()
             }
             _ => None,
         }
@@ -195,7 +203,7 @@ impl<'a> Nav<'a> {
                 name,
                 self.node(c).modifiers,
                 false,
-                self.fact(c, "super"),
+                self.facts(c).super_class.as_deref(),
             ));
         }
         Ok(match self.types.external(name) {

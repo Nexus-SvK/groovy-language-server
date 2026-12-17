@@ -133,10 +133,7 @@ impl<'a> Nav<'a> {
             if self.added.get(&f.key) != Some(&f.added) {
                 return Err(Unanswered(line!()));
             }
-            if f.nodes
-                .iter()
-                .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
-            {
+            if f.nodes.iter().any(|n| n.facts.unmodelled) {
                 return Err(Unanswered(line!()));
             }
         }

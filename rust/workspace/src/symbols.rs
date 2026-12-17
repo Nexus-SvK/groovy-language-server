@@ -106,7 +106,7 @@ fn symbol(nodes: &[Node], i: usize, uri: &str) -> Result<Option<Value>, ()> {
 fn unmodelled(file: &crate::visitor::FileNodes) -> bool {
     file.nodes
         .iter()
-        .any(|n| n.kind == "ModuleNode" && n.facts["unmodelled"].as_bool() == Some(true))
+        .any(|n| n.kind == "ModuleNode" && n.facts.unmodelled)
 }
 
 pub fn document_symbols(visitor: Option<&Visitor>, request_uri: &str) -> Option<Value> {

@@ -1,6 +1,7 @@
 //! `CompletionProvider`: members, scopes, types and imports (unit 11, ADR-024).
 
 use super::*;
+use crate::visitor::Member;
 
 impl<'a> Nav<'a> {
     /// `CompletionProvider.provideCompletion`: the items, or a `CompletionList` marked
@@ -63,7 +64,7 @@ impl<'a> Nav<'a> {
             for (idx, n) in f.nodes.iter().enumerate() {
                 let at = At { file, idx };
                 if is_class(&n.kind)
-                    && n.facts.get("dup").is_none()
+                    && n.facts.dup.is_none()
                     && matches!(self.parent(at), Some(p) if self.kind(p) == "ModuleNode")
                 {
                     self.touch(file);
@@ -82,7 +83,7 @@ impl<'a> Nav<'a> {
             .enumerate()
             .filter(|(_, n)| {
                 n.kind == "ImportNode"
-                    && n.facts.get("dup").is_none()
+                    && n.facts.dup.is_none()
                     && n.name
                         .as_deref()
                         .is_some_and(|t| !t.starts_with("import static ") && !t.ends_with(".*"))
@@ -94,21 +95,8 @@ impl<'a> Nav<'a> {
     /// A source class's `getFields()` and `getMethods()`.
     pub(super) fn declared_members(&self, class: At) -> R<(Vec<Member>, Vec<Member>)> {
         let facts = &self.node(class).facts;
-        let list = |key: &str| -> R<Vec<Member>> {
-            facts[key]
-                .as_array()
-                .ok_or(Unanswered(line!()))?
-                .iter()
-                .map(|m| {
-                    Ok(Member {
-                        name: m["name"].as_str().ok_or(Unanswered(line!()))?.to_owned(),
-                        is_static: m["static"].as_bool() == Some(true),
-                        doc: m["doc"].as_str().map(str::to_owned),
-                    })
-                })
-                .collect()
-        };
-        Ok((list("fields")?, list("methods")?))
+        let list = |l: &Option<Vec<Member>>| l.clone().ok_or(Unanswered(line!()));
+        Ok((list(&facts.fields)?, list(&facts.methods)?))
     }
 
     /// A class's fields and methods, whether it is an interface, its interfaces and superclass.
@@ -124,7 +112,9 @@ impl<'a> Nav<'a> {
                 let (f, m) = self.declared_members(c)?;
                 let n = self.node(c);
                 let interfaces = self
-                    .fact(c, "interfaces")
+                    .facts(c)
+                    .interfaces
+                    .as_deref()
                     .unwrap_or_default()
                     .split(',')
                     .filter(|i| !i.is_empty())
@@ -135,7 +125,7 @@ impl<'a> Nav<'a> {
                     m,
                     n.modifiers & ACC_INTERFACE != 0,
                     interfaces,
-                    self.fact(c, "super").map(str::to_owned),
+                    self.facts(c).super_class.as_deref().map(str::to_owned),
                 )
             }
             Class::External(facts) => (
@@ -200,13 +190,6 @@ pub(super) struct Completion<'n, 'a> {
 /// A class's fields, methods, whether it is an interface, its interfaces and its superclass.
 pub(super) type ClassMembers = (Vec<Member>, Vec<Member>, bool, Vec<String>, Option<String>);
 
-/// A member as completion lists it.
-pub(super) struct Member {
-    name: String,
-    is_static: bool,
-    doc: Option<String>,
-}
-
 impl Completion<'_, '_> {
     /// `getMemberName`: the part of the name before the position, on the node's first line.
     fn member_name(&self, name: &str, start: Pos) -> String {
@@ -267,10 +250,9 @@ impl Completion<'_, '_> {
 
     fn add_constructor_call(&mut self, call: At) -> R<()> {
         let nav = self.nav;
-        let Some(span) = nav.node(call).facts["typeSpan"].as_array() else {
+        let Some(span) = &nav.node(call).facts.type_span else {
             return Ok(());
         };
-        let span: Vec<i64> = span.iter().filter_map(Value::as_i64).collect();
         let Some(start) = span
             .first()
             .zip(span.get(1))
@@ -278,7 +260,7 @@ impl Completion<'_, '_> {
         else {
             return Ok(());
         };
-        let ty = nav.fact(call, "type").ok_or(Unanswered(line!()))?;
+        let ty = nav.facts(call).ty.as_deref().ok_or(Unanswered(line!()))?;
         let prefix = self.member_name(name_without_package(ty), start);
         let mut existing = HashSet::new();
         self.types(call, &prefix, &mut existing)
@@ -306,7 +288,9 @@ impl Completion<'_, '_> {
         };
         // getUnresolvedName(): as written, unless resolution renamed it (ADR-024)
         let name = nav
-            .fact(class, "unresolvedName")
+            .facts(class)
+            .unresolved_name
+            .as_deref()
             .ok_or(Unanswered(line!()))?
             .to_owned();
         let prefix = self.member_name(&name, start);
@@ -321,7 +305,11 @@ impl Completion<'_, '_> {
             return Ok(());
         };
         // a star import has no type: Java throws
-        let type_name = nav.fact(import, "importType").ok_or(Unanswered(line!()))?;
+        let type_name = nav
+            .facts(import)
+            .import_type
+            .as_deref()
+            .ok_or(Unanswered(line!()))?;
         let start = (end.0, end.1 - type_name.encode_utf16().count() as i64);
         let text = self.member_name(type_name, start);
         let edit_range = json!({
@@ -346,8 +334,11 @@ impl Completion<'_, '_> {
             if imports.contains(&name) {
                 continue;
             }
-            let mut item =
-                self.item(&name, class_kind(nav.node(c).modifiers), nav.fact(c, "doc"))?;
+            let mut item = self.item(
+                &name,
+                class_kind(nav.node(c).modifiers),
+                nav.facts(c).doc.as_deref(),
+            )?;
             item["textEdit"] = json!({"range": edit_range, "newText": name});
             if simple.starts_with(&text) {
                 item["sortText"] = json!(simple);
@@ -460,7 +451,7 @@ impl Completion<'_, '_> {
                 for p in properties {
                     let name = nav.node(p).name.clone().unwrap_or_default();
                     if name.starts_with(prefix) && existing.insert(name.clone()) {
-                        let item = self.item(&name, KIND_FIELD, nav.fact(p, "doc"))?;
+                        let item = self.item(&name, KIND_FIELD, nav.facts(p).doc.as_deref())?;
                         self.items.push(item);
                     }
                 }
@@ -479,7 +470,7 @@ impl Completion<'_, '_> {
                 }
             } else if kind == "MethodNode" || kind == "ConstructorNode" || kind == "BlockStatement"
             {
-                let names = nav.fact(c, "scope").unwrap_or_default().to_owned();
+                let names = nav.facts(c).scope.as_deref().unwrap_or_default().to_owned();
                 for name in names.split(',').filter(|n| !n.is_empty()) {
                     if name.starts_with(prefix) && existing.insert(name.to_owned()) {
                         let item = self.item(name, KIND_VARIABLE, None)?;
@@ -509,11 +500,11 @@ impl Completion<'_, '_> {
             return (None, vec![]);
         };
         let nav = self.nav;
-        let package = nav.fact(m, "package").map(str::to_owned);
+        let package = nav.facts(m).package.as_deref().map(str::to_owned);
         let imports = nav
             .regular_imports(m.file)
             .iter()
-            .filter_map(|i| nav.fact(*i, "className").map(str::to_owned))
+            .filter_map(|i| nav.facts(*i).class_name.as_deref().map(str::to_owned))
             .collect();
         (package, imports)
     }
@@ -530,11 +521,7 @@ impl Completion<'_, '_> {
             .last()
             .and_then(|i| range(nav.node(*i)));
         let anchor = last.or_else(|| {
-            let span: Vec<i64> = nav.node(m).facts["packageSpan"]
-                .as_array()?
-                .iter()
-                .filter_map(Value::as_i64)
-                .collect();
+            let span = nav.node(m).facts.package_span.as_ref()?;
             let start = position(*span.first()?, *span.get(1)?)?;
             let end = position(*span.get(2)?, *span.get(3)?).unwrap_or(start);
             Some((start, end))
@@ -580,7 +567,7 @@ impl Completion<'_, '_> {
             let mut item = self.item(
                 simple,
                 class_kind(nav.node(c).modifiers),
-                nav.fact(c, "doc"),
+                nav.facts(c).doc.as_deref(),
             )?;
             if let Some(p) = package_name {
                 item["detail"] = json!(p);

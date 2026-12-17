@@ -40,7 +40,7 @@ impl<'a> Nav<'a> {
                 Def::Node(m) => (
                     self.method_text(*m)?,
                     self.param_texts(*m)?,
-                    self.node(*m).facts["doc"].as_str(),
+                    self.node(*m).facts.doc.as_deref(),
                 ),
                 Def::Unplaced(Unplaced::Method { text, params, .. }) => {
                     (text.clone(), params.clone(), None)

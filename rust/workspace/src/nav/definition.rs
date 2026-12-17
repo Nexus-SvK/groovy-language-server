@@ -2,6 +2,7 @@
 //! member lookups they make, and `DefinitionProvider` / `TypeDefinitionProvider` (unit 7).
 
 use super::*;
+use crate::visitor::Initial;
 
 impl<'a> Nav<'a> {
     /// The provider's answer: `[]` or one location.
@@ -77,7 +78,9 @@ impl<'a> Nav<'a> {
                 let left = self.child(node, 0).ok_or(Unanswered(line!()))?;
                 if self.kind(left) == "VariableExpression" {
                     let origin = self
-                        .fact(left, "originType")
+                        .facts(left)
+                        .origin_type
+                        .as_deref()
                         .ok_or(Unanswered(line!()))?
                         .to_owned();
                     self.original_class(&origin, strict)?
@@ -87,12 +90,14 @@ impl<'a> Nav<'a> {
             }
             "ClassExpression" => {
                 let t = self
-                    .fact(node, "type")
+                    .facts(node)
+                    .ty
+                    .as_deref()
                     .ok_or(Unanswered(line!()))?
                     .to_owned();
                 self.original_class(&t, strict)?
             }
-            "ImportNode" => match self.fact(node, "importType") {
+            "ImportNode" => match self.facts(node).import_type.as_deref() {
                 Some(t) => self.original_class(t, strict)?,
                 None => None,
             },
@@ -116,16 +121,18 @@ impl<'a> Nav<'a> {
         };
         let ty = match &def {
             Def::Node(n) => match self.kind(*n) {
-                "MethodNode" | "ConstructorNode" => self.fact(*n, "returnType"),
+                "MethodNode" | "ConstructorNode" => self.facts(*n).return_type.as_deref(),
                 "VariableExpression" | "Parameter" | "FieldNode" | "PropertyNode" => {
-                    self.fact(*n, "originType")
+                    self.facts(*n).origin_type.as_deref()
                 }
                 _ => return Ok(None),
             }
             .ok_or(Unanswered(line!()))?
             .to_owned(),
             Def::Backing(p) => self
-                .fact(*p, "originType")
+                .facts(*p)
+                .origin_type
+                .as_deref()
                 .ok_or(Unanswered(line!()))?
                 .to_owned(),
             Def::Unplaced(Unplaced::Method { ret, .. }) => ret.clone(),
@@ -203,7 +210,7 @@ impl<'a> Nav<'a> {
     /// The variable a `VariableExpression` is bound to.
     pub(super) fn accessed(&self, at: At) -> R<Option<Def>> {
         let facts = &self.node(at).facts;
-        let Some(accessed) = facts["accessed"].as_str() else {
+        let Some(accessed) = facts.accessed.as_deref() else {
             return Ok(None);
         };
         if accessed.starts_with("dynamic ") {
@@ -211,8 +218,8 @@ impl<'a> Nav<'a> {
         }
         let kind = accessed.split(' ').next().unwrap_or_default();
         let name = self.node(at).name.clone().unwrap_or_default();
-        let Some(span) = facts["accessedSpan"].as_array() else {
-            let origin = facts["originType"].as_str().unwrap_or(OBJECT).to_owned();
+        let Some(span) = &facts.accessed_span else {
+            let origin = facts.origin_type.as_deref().unwrap_or(OBJECT).to_owned();
             let text = format!("{} {name}", name_without_package(&origin));
             if accessed != "Parameter it" {
                 if self.node(at).line == -1 {
@@ -247,9 +254,7 @@ impl<'a> Nav<'a> {
             // each closure without parameters declares its own `it`
             let mut closure = self.parent(at);
             while let Some(c) = closure {
-                if self.kind(c) == "ClosureExpression"
-                    && self.node(c).facts["implicitIt"].as_bool() == Some(true)
-                {
+                if self.kind(c) == "ClosureExpression" && self.node(c).facts.implicit_it {
                     break;
                 }
                 closure = self.parent(c);
@@ -264,9 +269,8 @@ impl<'a> Nav<'a> {
                 key,
             })));
         };
-        let span: Vec<i64> = span.iter().filter_map(Value::as_i64).collect();
         if kind == "FieldNode" {
-            let owner = facts["accessedClass"].as_str().ok_or(Unanswered(line!()))?;
+            let owner = facts.accessed_class.as_deref().ok_or(Unanswered(line!()))?;
             let class = self.workspace_class(owner)?.ok_or(Unanswered(line!()))?;
             return self
                 .declared_field(class, &name)?
@@ -282,11 +286,12 @@ impl<'a> Nav<'a> {
         match found {
             Some(idx) => Ok(Some(Def::Node(At { file: at.file, idx }))),
             None if kind == "Parameter" && span.len() == 4 => {
-                let default_type = match facts["accessedHasDefault"].as_bool() {
+                let default_type = match facts.accessed_has_default {
                     Some(false) => None,
                     Some(true) => Some(
-                        facts["accessedDefaultType"]
-                            .as_str()
+                        facts
+                            .accessed_default_type
+                            .as_deref()
                             .ok_or(Unanswered(line!()))?
                             .to_owned(),
                     ),
@@ -294,10 +299,11 @@ impl<'a> Nav<'a> {
                 };
                 Ok(Some(Def::Unindexed {
                     default_type,
-                    dynamic: facts["dynamic"].as_bool() == Some(true),
+                    dynamic: facts.dynamic,
                     span: [span[0], span[1], span[2], span[3]],
-                    origin: facts["originType"]
-                        .as_str()
+                    origin: facts
+                        .origin_type
+                        .as_deref()
                         .ok_or(Unanswered(line!()))?
                         .to_owned(),
                     name,
@@ -313,13 +319,17 @@ impl<'a> Nav<'a> {
         let kind = self.kind(at).to_owned();
         let own = || -> R<Option<String>> {
             Ok(Some(
-                self.fact(at, "type").ok_or(Unanswered(line!()))?.to_owned(),
+                self.facts(at)
+                    .ty
+                    .as_deref()
+                    .ok_or(Unanswered(line!()))?
+                    .to_owned(),
             ))
         };
         match kind.as_str() {
             "BinaryExpression" if self.node(at).name.as_deref() == Some("[") => {
                 let left = self.child(at, 0).ok_or(Unanswered(line!()))?;
-                let lt = self.fact(left, "type").ok_or(Unanswered(line!()))?;
+                let lt = self.facts(left).ty.as_deref().ok_or(Unanswered(line!()))?;
                 if let Some(component) = component_of(lt) {
                     return Ok(Some(component));
                 }
@@ -344,13 +354,15 @@ impl<'a> Nav<'a> {
                         }
                         current = self.parent(c);
                     }
-                } else if self.node(at).facts["dynamic"].as_bool() == Some(true)
+                } else if self.node(at).facts.dynamic
                     && let Some(t) = self.inferred(at)?
                 {
                     return Ok(Some(t));
                 }
                 Ok(Some(
-                    self.fact(at, "originType")
+                    self.facts(at)
+                        .origin_type
+                        .as_deref()
                         .ok_or(Unanswered(line!()))?
                         .to_owned(),
                 ))
@@ -378,10 +390,12 @@ impl<'a> Nav<'a> {
                         None => Ok(Some(OBJECT.into())),
                     }
                 }
-                "Parameter" => match self.node(d).facts["hasDefault"].as_bool() {
+                "Parameter" => match self.node(d).facts.has_default {
                     Some(false) => Ok(None),
                     Some(true) => Ok(Some(
-                        self.fact(d, "defaultType")
+                        self.facts(d)
+                            .default_type
+                            .as_deref()
                             .ok_or(Unanswered(line!()))?
                             .to_owned(),
                     )),
@@ -397,16 +411,13 @@ impl<'a> Nav<'a> {
     }
 
     pub(super) fn initial_type(&self, field: At) -> R<Option<String>> {
-        match &self.node(field).facts["initial"] {
-            Value::Null => Ok(None),
-            Value::Number(i) => {
-                let idx = i.as_u64().ok_or(Unanswered(line!()))? as usize;
-                self.type_of(At {
-                    file: field.file,
-                    idx,
-                })
-            }
-            _ => Err(Unanswered(line!())),
+        match self.node(field).facts.initial {
+            Initial::None => Ok(None),
+            Initial::Index(idx) => self.type_of(At {
+                file: field.file,
+                idx,
+            }),
+            Initial::Unindexed => Err(Unanswered(line!())),
         }
     }
 
@@ -414,13 +425,15 @@ impl<'a> Nav<'a> {
     pub(super) fn type_of_variable(&self, def: &Def) -> R<Option<String>> {
         match def {
             Def::Node(at) | Def::Backing(at) => {
-                if self.node(*at).facts["dynamic"].as_bool() == Some(true)
+                if self.node(*at).facts.dynamic
                     && let Some(t) = self.initial_type(*at)?
                 {
                     return Ok(Some(t));
                 }
                 Ok(Some(
-                    self.fact(*at, "originType")
+                    self.facts(*at)
+                        .origin_type
+                        .as_deref()
                         .ok_or(Unanswered(line!()))?
                         .to_owned(),
                 ))
@@ -456,13 +469,15 @@ impl<'a> Nav<'a> {
             }
             "ConstructorCallExpression" => {
                 let t = self
-                    .fact(call, "type")
+                    .facts(call)
+                    .ty
+                    .as_deref()
                     .ok_or(Unanswered(line!()))?
                     .to_owned();
                 let mut candidates = self.constructors(&t)?;
                 // `this(...)` / `super(...)`: ClassNode.THIS and SUPER are their own class nodes
                 // for java.lang.Object, with their own constructor nodes
-                if let Some(special) = self.fact(call, "special") {
+                if let Some(special) = self.facts(call).special.as_deref() {
                     for c in candidates.iter_mut() {
                         if let Def::Unplaced(Unplaced::Method { key: Some(key), .. }) = &mut c.def {
                             *key = format!("{special} {key}");
@@ -501,7 +516,9 @@ impl<'a> Nav<'a> {
         let args: Vec<String> = arguments
             .into_iter()
             .map(|a| {
-                self.fact(a, "type")
+                self.facts(a)
+                    .ty
+                    .as_deref()
                     .map(str::to_owned)
                     .ok_or(Unanswered(line!()))
             })
@@ -588,7 +605,7 @@ impl<'a> Nav<'a> {
             return Ok(Some(OBJECT.into()));
         }
         Ok(match self.class(name)? {
-            Class::Workspace(c) => self.fact(c, "super").map(str::to_owned),
+            Class::Workspace(c) => self.facts(c).super_class.as_deref().map(str::to_owned),
             Class::External(f) => f.super_class.as_ref().map(|s| s.name.clone()),
             Class::Unresolved => Some(OBJECT.into()),
         })
@@ -622,7 +639,7 @@ impl<'a> Nav<'a> {
                             out.push(self.candidate(m)?);
                         }
                     }
-                    self.fact(c, "super").map(str::to_owned)
+                    self.facts(c).super_class.as_deref().map(str::to_owned)
                 }
                 Class::External(facts) => {
                     for (i, m) in facts
@@ -713,7 +730,9 @@ impl<'a> Nav<'a> {
             .into_iter()
             .filter(|p| self.kind(*p) == "Parameter")
             .map(|p| {
-                self.fact(p, "paramType")
+                self.facts(p)
+                    .param_type
+                    .as_deref()
                     .map(str::to_owned)
                     .ok_or(Unanswered(line!()))
             })
@@ -722,7 +741,9 @@ impl<'a> Nav<'a> {
             def: Def::Node(m),
             params,
             ret: self
-                .fact(m, "returnType")
+                .facts(m)
+                .return_type
+                .as_deref()
                 .ok_or(Unanswered(line!()))?
                 .to_owned(),
         })
@@ -772,7 +793,7 @@ impl<'a> Nav<'a> {
                     if let Some(d) = self.declared_field(c, name)? {
                         return Ok(Some(d));
                     }
-                    self.fact(c, "super").map(str::to_owned)
+                    self.facts(c).super_class.as_deref().map(str::to_owned)
                 }
                 Class::External(facts) => {
                     if let Some(f) = facts.fields.iter().find(|f| f.name == name) {

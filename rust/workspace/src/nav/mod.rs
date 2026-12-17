@@ -191,8 +191,8 @@ impl<'a> Nav<'a> {
         &self.node(at).kind
     }
 
-    fn fact(&self, at: At, key: &str) -> Option<&str> {
-        self.node(at).facts[key].as_str()
+    fn facts(&self, at: At) -> &crate::visitor::Facts {
+        &self.node(at).facts
     }
 
     fn touch(&self, file: usize) {
@@ -206,12 +206,7 @@ impl<'a> Nav<'a> {
         for &f in self.touched.borrow().iter() {
             let at = At { file: f, idx: 0 };
             // a rewrite the resolver does not make: the file's shape may differ from Java's
-            if self
-                .file(at)
-                .nodes
-                .iter()
-                .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
-            {
+            if self.file(at).nodes.iter().any(|n| n.facts.unmodelled) {
                 return Err(Unanswered(line!()));
             }
             if self.unindexed(at) {
@@ -242,10 +237,10 @@ impl<'a> Nav<'a> {
     /// The first index of the same node: the visitor indexes some nodes twice (a property's
     /// initial value, through the property and its backing field).
     fn canon(&self, at: At) -> At {
-        match self.node(at).facts["dup"].as_u64() {
+        match self.node(at).facts.dup {
             Some(first) => At {
                 file: at.file,
-                idx: first as usize,
+                idx: first,
             },
             None => at,
         }
@@ -337,7 +332,9 @@ impl<'a> Nav<'a> {
     }
 
     fn class_name(&self, at: At) -> String {
-        self.fact(at, "resolved")
+        self.facts(at)
+            .resolved
+            .as_deref()
             .or(self.node(at).name.as_deref())
             .unwrap_or_default()
             .to_owned()

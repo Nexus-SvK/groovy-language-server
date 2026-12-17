@@ -359,3 +359,15 @@ Groovy generates as synthetic, more than 31 nodes at a position, nested catch pa
 default value that is not a literal, `x.` with `new` on the next line), the server replies with an
 internal error where Java answered; no recorded session reaches one. The Java server stays in
 the repository as the reference (`src/`, `build.gradle`) and for recording new sessions.
+
+## ADR-026: Typed node facts after the dump
+Status: accepted (2026-12-17)
+Context: Navigation read the resolver's facts through string keys of the dump's JSON
+(`n.facts["originType"].as_str()`), about 50 lookups where a misspelled key fails silently.
+Decision: The workspace reads each node's dump into `visitor::Facts` once, when the visitor
+indexes a compile: typed fields named after the dump's keys, `Initial` for a field's initial
+value, and `Member` lists for a source class's fields and methods. Navigation, completion and
+symbols read only these fields. The resolver keeps producing the dump's JSON: it is the shape
+the oracle conformance tests compare, so the JSON stays the one boundary between the crates.
+Consequences: A new fact needs a field in `Facts` and a line in `Facts::from_dump`. Behavior is
+unchanged: absent and null facts are `None` or `false` as the lookups read them before.
