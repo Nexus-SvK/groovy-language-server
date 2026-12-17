@@ -26,8 +26,7 @@
     "LICENSE",
     "extension.js",
     "extension.js.map",
-    "bin/groovy-language-server",
-    "bin/groovy-language-server.exe"
+    "bin/groovy-language-server*"
   ],
   "main": "extension",
   "engines": {
