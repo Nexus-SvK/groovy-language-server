@@ -24,10 +24,10 @@ The following configuration options are supported:
 The server is written in Rust (_rust/app_). To build it, run:
 
 ```sh
-cargo build --release --manifest-path rust/app/Cargo.toml
+cargo build --release --manifest-path rust/Cargo.toml -p groovy-language-server
 ```
 
-This will create _rust/app/target/release/groovy-language-server_.
+This will create _rust/target/release/groovy-language-server_.
 
 The original Java server is kept as the reference the Rust server was ported from and checked
 against (_rust/MAP.md_); `./gradlew build` still builds it as _build/libs/groovy-language-server-all.jar_.
@@ -37,7 +37,7 @@ against (_rust/MAP.md_); `./gradlew build` still builds it as _build/libs/groovy
 To run the language server, use the following command:
 
 ```sh
-rust/app/target/release/groovy-language-server
+rust/target/release/groovy-language-server
 ```
 
 Language server protocol messages are passed using standard I/O. The server reads JDK classes from

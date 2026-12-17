@@ -271,7 +271,7 @@ around in navigation. `rust/resolve/src/statics.rs` ports the rewrite. The forms
 other shapes (a static field or property called as a closure, accessor imports, a call in the
 arguments of `this(...)`/`super(...)` where that decides, calls in traits) are marked
 `unmodelled`, and navigation leaves any file holding one to Java. The oracle now runs in
-`rust/resolve/target/` rather than tmpfs, which lists folders newest first, so disk files come in
+`rust/target/` (since the cargo workspace; first `rust/resolve/target/`) rather than tmpfs, which lists folders newest first, so disk files come in
 the order the corpus's file system gives, as `Files.walk` sees them.
 Consequences: 99/99 corpus cases match the oracle, incl. the new sessions. Not ported yet, and not
 reached by any session: StaticImportVisitor's rewrite of a variable bound to a static import into

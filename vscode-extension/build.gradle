@@ -3,9 +3,9 @@ plugins {
   id "com.github.node-gradle.node" version "7.0.2"
 }
 
-// the Rust server (rust/app): `cargo build --release` in rust/app first
+// the Rust server (rust/app): `cargo build --release -p groovy-language-server` in rust first
 task copyJar(type: Copy) {
-    from "$projectDir/../rust/app/target/release"
+    from "$projectDir/../rust/target/release"
     include "groovy-language-server", "groovy-language-server.exe"
     into "$buildDir/bin"
 }

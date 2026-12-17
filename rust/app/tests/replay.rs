@@ -24,7 +24,8 @@ fn every_recorded_session_replays() -> Result<(), String> {
     if !built.success() {
         return Err("building the server failed".into());
     }
-    let server = here.join("target/release/groovy-language-server");
+    // the workspace's target folder (rust/target)
+    let server = here.join("../target/release/groovy-language-server");
     let out = Command::new(cargo)
         .args(["run", "--release", "--quiet", "--manifest-path"])
         .arg(here.join("../lsp-replay/Cargo.toml"))

@@ -140,7 +140,7 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   ```sh
   cargo build --release --manifest-path rust/lsp-replay/Cargo.toml
   JAVA_HOME=/usr/lib/jvm/temurin-21-jdk ./gradlew build
-  rust/lsp-replay/target/release/lsp-replay record rust/app-cases/lsp/sessions -- /usr/lib/jvm/temurin-21-jdk/bin/java -jar "$PWD/build/libs/groovy-language-server-all.jar"
+  rust/target/release/lsp-replay record rust/app-cases/lsp/sessions -- /usr/lib/jvm/temurin-21-jdk/bin/java -jar "$PWD/build/libs/groovy-language-server-all.jar"
   ```
 
   `replay` instead of `record` compares; add `--case <name>` to rerun one session. The JDK the
@@ -159,7 +159,7 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   ```sh
   cargo build --release --manifest-path rust/app/Cargo.toml
   JAVA_HOME=/usr/lib/jvm/temurin-21-jdk \
-  rust/lsp-replay/target/release/lsp-replay replay rust/app-cases/lsp/sessions -- "$PWD/rust/app/target/release/groovy-language-server"
+  rust/target/release/lsp-replay replay rust/app-cases/lsp/sessions -- "$PWD/rust/target/release/groovy-language-server"
   ```
 
 ## Out of scope

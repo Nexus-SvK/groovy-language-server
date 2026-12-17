@@ -2,14 +2,14 @@
 """Compares the Rust parser's dump with the Groovy oracle for every corpus file (ADR-009).
 
 Usage: python3 -I rust/syntax/oracle/compare.py [--show N] [file-prefix]
-Runs rust/syntax/target/debug/syntax-dump on the corpus and prints, per file, whether the error
+Runs rust/target/debug/syntax-dump on the corpus and prints, per file, whether the error
 verdict and every indexed node (kind, position, parent, name) match, with the first difference.
 """
 import glob, json, os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 corpus = os.path.normpath(os.path.join(here, "..", "corpus"))
-binary = os.path.normpath(os.path.join(here, "..", "target", "debug", "syntax-dump"))
+binary = os.path.normpath(os.path.join(here, "..", "..", "target", "debug", "syntax-dump"))
 args = sys.argv[1:]
 show = 0
 if args and args[0] == "--show":

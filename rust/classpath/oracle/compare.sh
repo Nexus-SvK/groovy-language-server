@@ -8,7 +8,7 @@ jdk=${JDK21:-/usr/lib/jvm/temurin-21-jdk}
 widget="$repo/rust/app-cases/lsp/sessions/Manual.config.classpath_jar.files/lib/widget.jar"
 fixture="$here/fixture/fixture.jar"
 cargo build -q --release --example dump --manifest-path "$here/../Cargo.toml"
-dump="$here/../target/release/examples/dump"
+dump="$here/../../target/release/examples/dump"
 mkdir -p "$here/rust-out"
 "$dump" classes "$here/rust-out/classes.json" --jdk "$jdk" "$widget" "$fixture" -- $(grep -v '^#' "$here/classes.txt")
 "$dump" classes "$here/rust-out/classes-wide.json" --jdk "$jdk" -- $(cat "$here/classes-wide.txt")

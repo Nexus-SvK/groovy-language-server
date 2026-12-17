@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares the Rust resolver (target/debug/resolve-dump) with the resolution oracle on every
+"""Compares the Rust resolver (rust/target/debug/resolve-dump) with the resolution oracle on every
 unit 4 case, and summarizes: compile order of files, node structure (kind, position, parent,
 name), each fact key, and the "unable to resolve" errors.
 
@@ -10,7 +10,7 @@ import collections, glob, json, os, subprocess, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
 corpus = os.path.normpath(os.path.join(here, "..", "corpus"))
-binary = os.path.normpath(os.path.join(here, "..", "target", "debug", "resolve-dump"))
+binary = os.path.normpath(os.path.join(here, "..", "..", "target", "debug", "resolve-dump"))
 jdk = os.environ.get("ORACLE_JDK", "/usr/lib/jvm/temurin-21-jdk")
 args = sys.argv[1:]
 show, limit, prefix = None, 15, ""
