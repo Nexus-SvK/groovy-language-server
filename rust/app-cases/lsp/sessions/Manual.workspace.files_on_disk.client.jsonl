@@ -1,0 +1,4 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesDisk.groovy", "languageId": "groovy", "version": 1, "text": "class UsesDisk {\n    int value() { lib.FromDisk.answer() }\n}\n"}}}
+{"method": "textDocument/definition", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesDisk.groovy"}, "position": {"line": 1, "character": 32}}}
+{"method": "workspace/symbol", "params": {"query": "FromDisk"}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesDisk.groovy"}, "position": {"line": 1, "character": 32}}}

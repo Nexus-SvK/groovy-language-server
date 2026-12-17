@@ -1,0 +1,1 @@
+{"file":"b0041_h_expressions_cut.groovy","error":{"line":14,"column":1,"lastLine":14,"lastColumn":2,"fatal":false,"message":"Unexpected input: 'in [1, 2, 3]\\n'"},"errors":[{"line":14,"column":1,"lastLine":14,"lastColumn":2,"fatal":false,"message":"Unexpected input: 'in [1, 2, 3]\\n' @ line 14, column 1."}],"nodes":[]}

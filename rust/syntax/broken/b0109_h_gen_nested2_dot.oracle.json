@@ -1,0 +1,1 @@
+{"file":"b0109_h_gen_nested2_dot.groovy","error":{"line":4,"column":19,"lastLine":4,"lastColumn":20,"fatal":false,"message":"Unexpected input: 'def. f('"},"errors":[{"line":4,"column":19,"lastLine":4,"lastColumn":20,"fatal":false,"message":"Unexpected input: 'def. f(' @ line 4, column 19."}],"nodes":[]}

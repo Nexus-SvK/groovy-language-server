@@ -1,0 +1,1 @@
+{"file":"b0024_h_crlf_dot.groovy","error":{"line":5,"column":8,"lastLine":5,"lastColumn":9,"fatal":false,"message":"Unexpected input: 'int.'"},"errors":[{"line":5,"column":8,"lastLine":5,"lastColumn":9,"fatal":false,"message":"Unexpected input: 'int.' @ line 5, column 8."}],"nodes":[]}

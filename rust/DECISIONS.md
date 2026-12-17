@@ -1,0 +1,208 @@
+# Decisions for the Rust rework
+
+Architecture decisions for porting groovy-language-server to a pure Rust app. Numbered in order and
+never renumbered; a changed decision gets a new ADR that supersedes the old one.
+
+## ADR-001: Write a Groovy front end in Rust instead of porting the Java units
+Status: accepted (2026-12-16)
+Context: Every provider reads the AST the Groovy compiler produces when
+`GroovyServices.compile()` runs it to `Phases.CANONICALIZATION` (parse, AST conversion, semantic
+analysis with type resolution against the JDK and classpath). The Java code in this repo is a
+thin layer (~3.5k lines) over that compiler; no Rust crate offers Groovy semantic analysis
+(`tree-sitter-groovy` is syntax only). Porting the Java units one by one over a JNI bridge would
+keep the JVM and gain nothing.
+Decision: Build a Rust Groovy front end: a parser, an AST, name and type resolution, and a reader
+for JDK and jar class files. A Rust LSP front door owns stdio from the start and forwards each LSP
+method to the original Java server until that method is answered in Rust; the fallback is removed
+at the lift.
+Consequences: The analyzer's unit plan (9 Java units, JNI bridges) is not followed unit by unit;
+units in MAP.md are LSP features and front-end layers. Behavior is proved at the LSP boundary
+(ADR-002), not per Java function. The Groovy compiler's resolution rules must be reimplemented to
+the extent the 9 features observe them.
+
+## ADR-002: Prove behavior with recorded LSP sessions
+Status: accepted (2026-12-16)
+Context: The app is a JSON-RPC language server over stdio, not a CLI; the analyzer's "cli"
+shape is wrong. The repo has JUnit tests for completion, definition, signature help and type
+definition (~1.6k lines) that describe requests and expected results.
+Decision: Cases are LSP sessions (initialize, didOpen/didChange, feature requests, shutdown)
+recorded against the Java server and replayed against the Rust build. Sources: the existing JUnit
+tests, sample Groovy projects, and trap inputs (non-ASCII identifiers, CRLF, UTF-16 positions,
+syntax errors, unresolved types).
+Consequences: Recording needs a session driver that frames messages with `Content-Length`;
+plain stdin/stdout trycmd cases are not enough on their own.
+
+## ADR-003: Equivalence bar
+Status: accepted (2026-12-16)
+Context: Several result lists are built from `HashMap`/`HashSet` in Java, so their order is not
+stable or reproducible. Diagnostic messages are the Groovy compiler's own text.
+Decision: Results must carry the same data. Lists of completion items, document and workspace
+symbols, references, rename edits and published diagnostics compare in any order. Everything else
+matches exactly. Diagnostics must match in range and severity; message text may differ.
+Consequences: The replay normalizer sorts those lists before comparing; the port itself must still
+produce every element.
+
+## ADR-004: Keep configuration and transport
+Status: accepted (2026-12-16)
+Context: Editors (Moonshine IDE, the VS Code extension, Sublime Text) send `groovy.java.home` and
+`groovy.classpath` through `workspace/didChangeConfiguration`, and talk over stdio.
+Decision: Keep both settings with the same names, types and meaning, and stdio as the default
+transport.
+Consequences: `groovy.java.home` selects the JDK whose classes the Rust front end reads;
+`groovy.classpath` lists jars (and folders) to read class files from.
+
+## ADR-005: Feature scope is frozen until cutover
+Status: accepted (2026-12-16)
+Context: The server supports completion, definition, documentSymbol, hover, references, rename,
+signatureHelp, workspace symbol and typeDefinition, plus published diagnostics.
+Decision: Port these at their current behavior; add no features before the cutover.
+Consequences: Known bugs are ported as they are and fixed afterwards with the user's yes.
+
+## ADR-006: Targets and packaging
+Status: accepted (2026-12-16)
+Context: Today the server ships as `groovy-language-server-all.jar` run with `java -jar`.
+Decision: One static binary per platform: Linux, macOS and Windows. Update `vscode-extension` and
+the `sublime-text` instructions to start the binary instead of `java -jar`.
+Consequences: Reading JDK classes still needs a JDK on disk (via `groovy.java.home` or
+`JAVA_HOME`), but no JVM process runs.
+
+## ADR-007: Checkpoints and cutover
+Status: accepted (2026-12-16)
+Context: The port spans many sessions.
+Decision: Stop for the user's go-ahead after each LSP feature moves to Rust. Run the Rust server
+beside the Java server until every recorded session replays at 100%, then switch.
+Consequences: The Java server stays in the repo as the reference and the fallback until the lift.
+
+## ADR-008: Find the JDK and read its classes in Rust
+Status: accepted (2026-12-16)
+Context: The Java server never reads `groovy.java.home`; only `vscode-extension` uses it to pick
+the JVM that runs the server, so the Java server resolves `java.*` types against its own JVM
+(research/class-files.md). A Rust binary has no JVM.
+Decision: Look for the JDK in this order: the `groovy.java.home` setting, `JAVA_HOME`, then `java`
+on `PATH`. Read JDK 9+ classes from `lib/modules` with our own jimage reader (existing crates reject
+format 1.1 and attribute kind 8 from JDK 27), and JDK 8 classes from `rt.jar`. With no JDK found,
+keep running and leave `java.*` types unresolved.
+Consequences: Adds to ADR-004: `groovy.java.home` now also selects the JDK the server reads.
+Recorded sessions pin the JDK the Java server ran on, and replay must use the same one.
+
+## ADR-009: Parse with tree-sitter and lower to a Groovy-shaped AST
+Status: accepted (2026-12-16)
+Context: research/groovy-parser.md. `dekobon-tree-sitter-groovy` is the only grammar that covers
+Groovy 4 syntax broadly (traits, records, lambdas, slashy strings, command chains). It targets
+Groovy 6, treats newlines differently from Groovy, and its error messages differ.
+Decision: Use `dekobon-tree-sitter-groovy` at a pinned version (vendor the generated parser if
+needed), plus a lowering pass to the node set `ASTNodeVisitor` indexes, with Groovy's ranges.
+Hold it to a conformance corpus whose node kinds and ranges come from Groovy 4.0.26. If it fails
+that corpus badly, replace it with a hand-written recursive-descent parser.
+Consequences: The corpus must include idiomatic Groovy (closures, GStrings, command chains),
+which the 51 JUnit tests do not.
+
+## ADR-010: Files with syntax errors behave as in Java until cutover
+Status: accepted (2026-12-16)
+Context: Groovy 4.0.26 stops at the first syntax error: the broken file gets no AST, files parsed
+after it are not parsed, and no file is resolved (research/groovy-resolution.md).
+Decision: Reproduce this until cutover. Answering from tree-sitter's partial tree is the first
+improvement after cutover.
+Consequences: The parser must report the first syntax error at Groovy's position, and the
+compile order of files must match Java's.
+
+## ADR-011: Known bugs
+Status: accepted (2026-12-16)
+Context: The Java server has bugs that recorded sessions will show: the property list for
+dot-completion is always empty (`GroovyASTUtils.java:251`), columns are off by one per
+astral-plane character (emoji) before the position, parameter names are `arg0`/`param0`, and
+`Positions.getOffset` loops forever when the position's line is past the end of the text.
+Decision: Port all of them as they are, except the endless loop: the Rust returns "not found"
+(-1) there, listed as an intended difference.
+Consequences: Fixing any of the others is a separate change after cutover, with the user's yes.
+
+## ADR-012: LSP stack
+Status: accepted (2026-12-16)
+Context: research/lsp-stack.md. lsp4j 0.12 handles one message at a time on one thread; some
+results cannot be expressed with `lsp-types` (`-1` in signature help, `version` left out of
+rename, `{}` from shutdown).
+Decision: `lsp-server` for the message loop, `lsp-types` for request params, own serde types for
+results where `lsp-types` differs from lsp4j. One message at a time, in order.
+Consequences: No async runtime. `$/cancelRequest` has no effect, as in Java.
+
+## ADR-013: Class files
+Status: accepted (2026-12-16)
+Context: research/class-files.md.
+Decision: `cafebabe` to read `.class` files, our own parser for generic signatures, the `zip`
+crate for jars, and multi-release jar lookup keyed to the selected JDK's version.
+Consequences: Reads only what the providers use (names, modifiers, supertypes, fields, method
+signatures, MethodParameters).
+
+## ADR-014: Recordings are made on JDK 21
+Status: accepted (2026-12-16)
+Context: The Java server bundles Groovy 4.0.26, whose ASM cannot read class files of major
+version 69 (JDK 25). On JDK 25, semantic analysis aborts ("BUG! exception in phase 'semantic
+analysis' ... Unsupported class file major version 69") whenever a source makes the compiler load
+a JDK class, so most results come back empty. Fedora 45 ships only JDK 25; Temurin 21 is installed
+from Adoptium's repository at `/usr/lib/jvm/temurin-21-jdk`.
+Decision: The reference Java server is built and run on Temurin 21.0.13.1 (see
+`rust/app-cases/lsp/JDK.txt`), for recording, for replaying it, and as the front door's fallback.
+The JDK 25 recordings are discarded.
+Consequences: Equivalence (ADR-003) holds against the Java server on JDK 21. The Rust server reads
+JDK 25+ classes (ADR-008), where the Java server fails; that difference is outside the recorded
+contract, and the Rust behavior there is tested in Rust.
+
+## ADR-015: Groovy's own classes come from a generated table
+Status: accepted (2026-12-16)
+Context: Resolution needs Groovy's classes (default imports `groovy.lang.*` and `groovy.util.*`,
+and any explicitly imported Groovy class). The Java server reads them from its bundled Groovy
+4.0.26 jar, about a dozen of them (`Closure`, `GString`, `Range`, `Script`, the `Tuple` classes)
+through reflection, whose member order HotSpot decides and no class file records
+(rust/classpath/DIFFERENCES.md).
+Decision: The unit 3 class oracle dumps, on Temurin 21, the facts the providers read for every
+public class of the Groovy 4.0.26 jar (the shaded `groovyjarjar*` packages left out). The Rust
+binary embeds that table, compressed.
+Consequences: Exact facts and order for Groovy's classes. Changing the Groovy version means
+regenerating the table with the oracle (frozen until cutover by ADR-005). The binary ships
+Groovy's NOTICE.
+
+## ADR-016: Member order of reflection-backed JDK types comes from a recorded table
+Status: accepted (2026-12-16)
+Context: The Java server builds the 19 core JDK types (`String`, `Object`, `List`, ...) through
+reflection, so their methods and constructors come in HotSpot's order, not the class file's.
+Signature help lists overloads in that order.
+Decision: Ship a table of that order for those types, recorded with the class oracle on Temurin
+21 (ADR-014); the class-file reader supplies every other fact.
+Consequences: Signature help matches the recordings. On another JDK the order may differ from
+what Java would show there; the recordings define the contract.
+
+## ADR-017: Do not reproduce Groovy's crash on trait and default-method implementations
+Status: accepted (2026-12-16)
+Context: In the Java server, Groovy 4.0.26 throws `GroovyBugError` in CANONICALIZATION
+("ClassNode#getTypeClass for X called before the type class is set") whenever a class implements
+a trait or an interface with a default method (minimal case: `trait N {}; class C implements N
+{}`). `GroovyServices.compile()` logs it and keeps the half-transformed AST, so the features work
+on whatever state the compiler stopped in. Reproducing that means modelling where Groovy stops
+part way through a phase.
+Decision: The Rust server resolves such code as Groovy would without the crash. Every difference
+this causes is an intended difference.
+Consequences: Sessions and oracle cases whose Java run crashed are not held to the Java output:
+the resolution oracle marks them (`crash` in `oracle.json`), the comparison and `cargo test` skip
+them by name with this ADR as the reason, and a recorded session that hits it needs an entry in
+its known differences. Behavior there is checked with Rust tests instead.
+
+## ADR-018: Syntax errors come from a port of Groovy's own grammar
+Status: accepted (2026-12-16)
+Context: The Java server publishes Groovy's syntax errors: its ANTLR parser parses in SLL mode,
+then again in LL mode with error listeners, and stops at the first error (`DescriptiveErrorStrategy`,
+a `BailErrorStrategy`). The error is placed at the offending token, one character wide; a
+`NoViableAlt` from prediction is reported twice (`reportError` and `recover`), an input mismatch
+from `match` once. On 648 generated broken files, tree-sitter's first error is at Groovy's
+position for 31% and disagrees on whether there is an error at all for 10 (which decides the
+whole compile, ADR-010). Groovy 4.0.26 uses the "optimized" ANTLR fork (serialized ATN
+version 3), with 21 lexer and 6 parser predicates and lexer modes for GStrings and slashy strings.
+Decision: Port Groovy's grammar as the judge of syntax: an ANTLR ATN interpreter in Rust (ATN
+deserializer, lexer simulator, LL parser simulator with the fork's prediction, Groovy's error
+strategy) running Groovy 4.0.26's own serialized lexer and parser ATNs (extracted from the jar
+like the class tables, ADR-015), with Groovy's predicates and lexer actions ported by hand.
+tree-sitter keeps building the tree for files the grammar accepts.
+Consequences: Whether a file has a syntax error, where, the message and the count follow Java.
+Each layer is held to its own oracle (ATN structure, token stream, first error) on the corpus and
+the broken files. Errors `AstBuilder` raises while building the AST (e.g. "Method definition not
+expected here") are a separate port on top. Several sessions of work; tree-sitter's positions
+stay in use until the port matches.

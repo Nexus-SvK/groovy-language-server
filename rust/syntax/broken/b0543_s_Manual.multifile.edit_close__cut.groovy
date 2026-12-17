@@ -1,0 +1,6 @@
+package zoo
+
+abstract class Animal {
+    String name
+    abstract String sound()
+    String summary() {

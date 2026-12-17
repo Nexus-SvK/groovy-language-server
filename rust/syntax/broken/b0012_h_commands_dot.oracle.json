@@ -1,0 +1,1 @@
+{"file":"b0012_h_commands_dot.groovy","error":{"line":15,"column":11,"lastLine":15,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'def. list ='"},"errors":[{"line":15,"column":11,"lastLine":15,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'def. list =' @ line 15, column 11."}],"nodes":[]}

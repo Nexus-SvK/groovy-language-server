@@ -1,0 +1,4 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Uses.groovy", "languageId": "groovy", "version": 1, "text": "import com.example.Missing\n\nclass Uses {\n    Missing a\n    Missing make() { new Missing() }\n    NotThere b\n}\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Uses.groovy"}, "position": {"line": 3, "character": 13}}}
+{"method": "textDocument/definition", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Uses.groovy"}, "position": {"line": 4, "character": 5}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Uses.groovy"}}}

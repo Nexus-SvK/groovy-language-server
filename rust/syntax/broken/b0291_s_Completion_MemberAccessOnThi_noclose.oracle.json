@@ -1,0 +1,1 @@
+{"file":"b0291_s_Completion_MemberAccessOnThi_noclose.groovy","error":{"line":6,"column":18,"lastLine":6,"lastColumn":19,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":6,"column":18,"lastLine":6,"lastColumn":19,"fatal":false,"message":"Unexpected input: '{' @ line 6, column 18."}],"nodes":[]}

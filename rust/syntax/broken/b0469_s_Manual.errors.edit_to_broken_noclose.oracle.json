@@ -1,0 +1,1 @@
+{"file":"b0469_s_Manual.errors.edit_to_broken_noclose.groovy","error":{"line":6,"column":29,"lastLine":6,"lastColumn":30,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":6,"column":29,"lastLine":6,"lastColumn":30,"fatal":false,"message":"Unexpected input: '{' @ line 6, column 29."}],"nodes":[]}

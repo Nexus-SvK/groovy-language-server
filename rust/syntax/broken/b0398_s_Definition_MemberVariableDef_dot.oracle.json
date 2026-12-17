@@ -1,0 +1,1 @@
+{"file":"b0398_s_Definition_MemberVariableDef_dot.groovy","error":{"line":2,"column":13,"lastLine":2,"lastColumn":14,"fatal":false,"message":"Unexpected input: 'public int.'"},"errors":[{"line":2,"column":13,"lastLine":2,"lastColumn":14,"fatal":false,"message":"Unexpected input: 'public int.' @ line 2, column 13."}],"nodes":[]}

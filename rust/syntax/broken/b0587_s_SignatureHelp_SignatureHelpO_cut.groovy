@@ -1,0 +1,2 @@
+class SignatureHelp {
+  public SignatureHelp() {

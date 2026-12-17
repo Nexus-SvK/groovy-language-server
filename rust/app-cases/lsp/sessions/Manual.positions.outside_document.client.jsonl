@@ -1,0 +1,6 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy", "languageId": "groovy", "version": 1, "text": "package zoo\n\nclass Dog extends Animal implements Comparable<Dog> {\n    int age\n    String sound() { \"woof\" }\n    int compareTo(Dog other) { age <=> other.age }\n}\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "position": {"line": 2, "character": 500}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "position": {"line": 400, "character": 0}}}
+{"method": "textDocument/definition", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "position": {"line": 400, "character": 3}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "position": {"line": 2, "character": 500}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Unopened.groovy"}, "position": {"line": 0, "character": 0}}}

@@ -1,0 +1,5 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Crlf.groovy", "languageId": "groovy", "version": 1, "text": "class Crlf {\r\n    int value = 1\r\n    int twice() {\r\n        value * 2\r\n    }\r\n}\r\n"}}}
+{"method": "textDocument/definition", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Crlf.groovy"}, "position": {"line": 3, "character": 9}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Crlf.groovy"}, "position": {"line": 2, "character": 9}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Crlf.groovy"}, "position": {"line": 1, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Crlf.groovy"}}}

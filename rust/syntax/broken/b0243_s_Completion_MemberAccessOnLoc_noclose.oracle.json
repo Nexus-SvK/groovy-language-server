@@ -1,0 +1,1 @@
+{"file":"b0243_s_Completion_MemberAccessOnLoc_noclose.groovy","error":{"line":4,"column":13,"lastLine":4,"lastColumn":14,"fatal":false,"message":"Unexpected input: '.'"},"errors":[{"line":4,"column":13,"lastLine":4,"lastColumn":14,"fatal":false,"message":"Unexpected input: '.' @ line 4, column 13."}],"nodes":[]}

@@ -1,0 +1,1 @@
+{"file":"b0010_h_commands_dot.groovy","error":{"line":18,"column":6,"lastLine":18,"lastColumn":7,"fatal":false,"message":"Unexpected input: 'def. ('"},"errors":[{"line":18,"column":6,"lastLine":18,"lastColumn":7,"fatal":false,"message":"Unexpected input: 'def. (' @ line 18, column 6."}],"nodes":[]}

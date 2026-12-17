@@ -1,0 +1,3 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":[{"range":{"end":{"character":1,"line":2},"start":{"character":0,"line":0}},"uri":"{root}/./src/main/groovy/Definitions.groovy"}]}
+{"id":3,"jsonrpc":"2.0","result":{}}

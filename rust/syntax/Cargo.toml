@@ -1,0 +1,17 @@
+[package]
+name = "groovyls-syntax"
+version = "0.1.0"
+edition = "2024"
+description = "Groovy parser for the Rust language server: tree-sitter, lowered to the AST the Java server indexes (ADR-009)"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+tree-sitter = "0.27"
+dekobon-tree-sitter-groovy = "=0.8.0"
+serde_json = "1"
+groovyls-grammar = { path = "../grammar" }
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"

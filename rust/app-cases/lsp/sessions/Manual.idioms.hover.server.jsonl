@@ -1,0 +1,20 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage demo\nclass Greeter\n```\n\n---\n\nGreets people."}}}
+{"id":3,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic String greet(String who, int times)\n```\n\n---\n\nSays hello."}}}
+{"id":4,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nString who\n```"}}}
+{"id":5,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nGString msg\n```"}}}
+{"id":6,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nString PREFIX\n```"}}}
+{"id":7,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nGreeter g\n```"}}}
+{"id":8,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic String greet(String who, int times)\n```\n\n---\n\nSays hello."}}}
+{"id":9,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nLocalDate today\n```"}}}
+{"id":10,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nint n\n```"}}}
+{"id":11,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nBigDecimal big\n```"}}}
+{"id":12,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject s\n```"}}}
+{"id":13,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate int count\n```"}}}
+{"id":14,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject it\n```"}}}
+{"id":15,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage java.time\npublic class LocalDate\n```"}}}
+{"id":16,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic List names(List xs)\n```"}}}
+{"id":17,"jsonrpc":"2.0","result":null}
+{"id":18,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic void println(Object arg0)\n```"}}}
+{"id":19,"jsonrpc":"2.0","result":null}
+{"id":20,"jsonrpc":"2.0","result":{}}

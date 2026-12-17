@@ -1,0 +1,1 @@
+{"file":"b0034_h_expressions_dot.groovy","error":{"line":31,"column":19,"lastLine":32,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'l[0] + m['key'] + m.key.\n        def'"},"errors":[{"line":31,"column":19,"lastLine":32,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'l[0] + m['key'] + m.key.\n        def' @ line 31, column 19."}],"nodes":[]}

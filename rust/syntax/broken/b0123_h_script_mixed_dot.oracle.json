@@ -1,0 +1,1 @@
+{"file":"b0123_h_script_mixed_dot.groovy","error":{"line":6,"column":32,"lastLine":6,"lastColumn":33,"fatal":false,"message":"Unexpected input: 'x. +'"},"errors":[{"line":6,"column":32,"lastLine":6,"lastColumn":33,"fatal":false,"message":"Unexpected input: 'x. +' @ line 6, column 32."}],"nodes":[]}

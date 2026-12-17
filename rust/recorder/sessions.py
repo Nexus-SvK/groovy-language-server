@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""Writes the hand-made LSP sessions that the JUnit tests do not cover (ADR-002).
+
+Each session becomes rust/app-cases/lsp/sessions/Manual.<name>.client.jsonl, and, when it needs
+files on disk before the server starts, a Manual.<name>.files/ folder that lsp-replay copies into
+the workspace. Positions are computed from the source text, so edit the Groovy below freely and
+run this again, then record with lsp-replay.
+
+Usage: python3 -I rust/recorder/sessions.py
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "app-cases", "lsp", "sessions")
+SRC = "{root}/src/main/groovy/"
+
+
+def uri(name):
+    return SRC + name
+
+
+def at(text, needle, nth=0, delta=0):
+    """LSP position (line, UTF-16 column) of the nth occurrence of needle, plus delta characters."""
+    idx = -1
+    for _ in range(nth + 1):
+        idx = text.index(needle, idx + 1)
+    idx += delta
+    before = text[:idx]
+    line = before.count("\n")
+    col_text = before[before.rfind("\n") + 1:]
+    col = len(col_text.encode("utf-16-le")) // 2
+    return {"line": line, "character": col}
+
+
+def open_(name, text, version=1):
+    return {"method": "textDocument/didOpen",
+            "params": {"textDocument": {"uri": uri(name), "languageId": "groovy", "version": version, "text": text}}}
+
+
+def change(name, text, version):
+    return {"method": "textDocument/didChange",
+            "params": {"textDocument": {"uri": uri(name), "version": version}, "contentChanges": [{"text": text}]}}
+
+
+def close(name):
+    return {"method": "textDocument/didClose", "params": {"textDocument": {"uri": uri(name)}}}
+
+
+def req(method, name, pos, **extra):
+    params = {"textDocument": {"uri": uri(name)}, "position": pos}
+    params.update(extra)
+    return {"method": "textDocument/" + method, "params": params}
+
+
+def hover(name, pos):
+    return req("hover", name, pos)
+
+
+def definition(name, pos):
+    return req("definition", name, pos)
+
+
+def type_definition(name, pos):
+    return req("typeDefinition", name, pos)
+
+
+def references(name, pos, include_decl=True):
+    return req("references", name, pos, context={"includeDeclaration": include_decl})
+
+
+def rename(name, pos, new_name):
+    return req("rename", name, pos, newName=new_name)
+
+
+def completion(name, pos):
+    return req("completion", name, pos, context={"triggerKind": 1})
+
+
+def signature_help(name, pos):
+    return req("signatureHelp", name, pos)
+
+
+def document_symbol(name):
+    return {"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": uri(name)}}}
+
+
+def workspace_symbol(query):
+    return {"method": "workspace/symbol", "params": {"query": query}}
+
+
+def config(classpath):
+    return {"method": "workspace/didChangeConfiguration", "params": {"settings": {"groovy": {"classpath": classpath}}}}
+
+
+IDIOMS = """package demo
+
+import java.time.LocalDate
+
+/**
+ * Greets people.
+ */
+class Greeter {
+    String name
+    int count = 0
+    static final String PREFIX = "Hi"
+
+    /**
+     * Says hello.
+     * @param who the person
+     */
+    String greet(String who, int times = 1) {
+        def msg = "${PREFIX} $who from ${name}"
+        (1..times).each { i -> count++ }
+        return msg
+    }
+
+    List<String> names(List<String> xs) {
+        xs.collect { it.toUpperCase() }.findAll { it.size() > 2 }
+    }
+}
+
+def g = new Greeter(name: "bob")
+println g.greet("ann")
+g.names(["a", "bcd"]).each { println it }
+def today = LocalDate.now()
+def n = 1
+def big = 1.5
+def s = 'single' + /slashy/
+"""
+
+ANIMAL = """package zoo
+
+abstract class Animal {
+    String name
+    abstract String sound()
+    String describe() {
+        return name + " says " + sound()
+    }
+}
+"""
+
+DOG = """package zoo
+
+class Dog extends Animal implements Comparable<Dog> {
+    int age
+    String sound() { "woof" }
+    int compareTo(Dog other) { age <=> other.age }
+}
+"""
+
+KENNEL = """package zoo
+
+class Kennel {
+    List<Dog> dogs = []
+    void add(Dog d) {
+        dogs << d
+        d.describe()
+    }
+}
+"""
+
+BROKEN = """class Broken {
+    void run() {
+        def x = (1 +
+    }
+}
+"""
+
+UNRESOLVED = """import com.example.Missing
+
+class Uses {
+    Missing a
+    Missing make() { new Missing() }
+    NotThere b
+}
+"""
+
+EMOJI = """class Emoji {
+    String face = "\U0001F600\U0001F600"; int after = 1
+    int other() { after + 1 }
+}
+"""
+
+CRLF = "class Crlf {\r\n    int value = 1\r\n    int twice() {\r\n        value * 2\r\n    }\r\n}\r\n"
+
+COMPLETE = """import java.util.concurrent.ConcurrentHashMap
+
+class Complete {
+    String text = "abc"
+    void run() {
+        def local = new ArrayList<String>()
+        text.
+    }
+}
+"""
+
+COMPLETE_IMPORT = """import java.util.conc
+class C {}
+"""
+
+COMPLETE_NEW = """class N {
+    void run() {
+        def m = new HashM
+    }
+}
+"""
+
+ON_DISK = """package lib
+
+class FromDisk {
+    static int answer() { 42 }
+}
+"""
+
+USES_DISK = """class UsesDisk {
+    int value() { lib.FromDisk.answer() }
+}
+"""
+
+USES_JAR = """import jardemo.Widget
+
+class UsesJar {
+    Widget w = new Widget()
+    int size() { w.size(3) }
+}
+"""
+
+WIDGET_JAVA = """package jardemo;
+public class Widget {
+    public int size(int factor) { return factor * 2; }
+    public String label;
+}
+"""
+
+
+def sessions():
+    s = {}
+    i = IDIOMS
+    s["idioms.hover"] = [open_("Idioms.groovy", i)] + [hover("Idioms.groovy", at(i, n, k, d)) for n, k, d in [
+        ("Greeter {", 0, 2), ("greet(String", 0, 1), ("who,", 0, 1), ("msg =", 0, 1), ("PREFIX =", 0, 1),
+        ("g = new", 0, 0), ("g.greet", 0, 3), ("today", 0, 1), ("n = 1", 0, 0), ("big", 0, 1), ("s = 'single", 0, 0),
+        ("count++", 0, 1), ("it.toUpperCase", 0, 0), ("LocalDate.now", 0, 2), ("names(List", 0, 1), ("i ->", 0, 0),
+        ("println g", 0, 2), ("package demo", 0, 2)]]
+    s["idioms.navigation"] = [open_("Idioms.groovy", i)] + [
+        definition("Idioms.groovy", at(i, "g.greet", 0, 3)),
+        definition("Idioms.groovy", at(i, "$who", 0, 2)),
+        definition("Idioms.groovy", at(i, "${name}", 0, 3)),
+        definition("Idioms.groovy", at(i, "g.names", 0, 0)),
+        definition("Idioms.groovy", at(i, "LocalDate.now", 0, 2)),
+        definition("Idioms.groovy", at(i, "count++", 0, 1)),
+        type_definition("Idioms.groovy", at(i, "g.greet", 0, 0)),
+        type_definition("Idioms.groovy", at(i, "today", 0, 1)),
+        type_definition("Idioms.groovy", at(i, "msg", 1, 1)),
+    ]
+    s["idioms.references_rename"] = [open_("Idioms.groovy", i)] + [
+        references("Idioms.groovy", at(i, "String name", 0, 8)),
+        references("Idioms.groovy", at(i, "greet(String", 0, 1)),
+        references("Idioms.groovy", at(i, "msg =", 0, 1), include_decl=False),
+        references("Idioms.groovy", at(i, "Greeter {", 0, 2)),
+        rename("Idioms.groovy", at(i, "greet(String", 0, 1), "salute"),
+        rename("Idioms.groovy", at(i, "Greeter {", 0, 2), "Welcomer"),
+        rename("Idioms.groovy", at(i, "count = 0", 0, 1), "total"),
+        rename("Idioms.groovy", at(i, "msg =", 0, 1), "text"),
+    ]
+    s["idioms.symbols"] = [open_("Idioms.groovy", i), document_symbol("Idioms.groovy"),
+                           workspace_symbol("Gre"), workspace_symbol(""), workspace_symbol("zzz")]
+    s["idioms.signature_completion"] = [open_("Idioms.groovy", i)] + [
+        signature_help("Idioms.groovy", at(i, 'greet("ann")', 0, 6)),
+        signature_help("Idioms.groovy", at(i, 'names(["a"', 0, 6)),
+        completion("Idioms.groovy", at(i, "g.greet", 0, 2)),
+        completion("Idioms.groovy", at(i, "g.greet", 0, 4)),
+        completion("Idioms.groovy", at(i, "today", 0, 2)),
+    ]
+
+    zoo = [open_("zoo/Animal.groovy", ANIMAL), open_("zoo/Dog.groovy", DOG), open_("zoo/Kennel.groovy", KENNEL)]
+    s["multifile.navigation"] = zoo + [
+        definition("zoo/Kennel.groovy", at(KENNEL, "d.describe", 0, 3)),
+        definition("zoo/Dog.groovy", at(DOG, "extends Animal", 0, 9)),
+        definition("zoo/Kennel.groovy", at(KENNEL, "List<Dog>", 0, 6)),
+        type_definition("zoo/Kennel.groovy", at(KENNEL, "d.describe", 0, 0)),
+        hover("zoo/Kennel.groovy", at(KENNEL, "d.describe", 0, 3)),
+        hover("zoo/Dog.groovy", at(DOG, "sound()", 0, 1)),
+        references("zoo/Animal.groovy", at(ANIMAL, "describe()", 0, 1)),
+        references("zoo/Animal.groovy", at(ANIMAL, "class Animal", 0, 7)),
+        rename("zoo/Animal.groovy", at(ANIMAL, "describe()", 0, 1), "explain"),
+        workspace_symbol("o"),
+        document_symbol("zoo/Dog.groovy"),
+        completion("zoo/Kennel.groovy", at(KENNEL, "d.describe", 0, 2)),
+    ]
+    s["multifile.edit_close"] = zoo + [
+        change("zoo/Kennel.groovy", KENNEL.replace("d.describe()", "d.sound()"), 2),
+        definition("zoo/Kennel.groovy", at(KENNEL.replace("d.describe()", "d.sound()"), "d.sound", 0, 3)),
+        references("zoo/Dog.groovy", at(DOG, "sound()", 0, 1)),
+        close("zoo/Dog.groovy"),
+        workspace_symbol("Dog"),
+        change("zoo/Animal.groovy", ANIMAL.replace("describe", "summary"), 2),
+        workspace_symbol("summary"),
+    ]
+
+    s["errors.syntax"] = [open_("Broken.groovy", BROKEN), open_("zoo/Dog.groovy", DOG),
+                          hover("Broken.groovy", at(BROKEN, "run", 0, 1)),
+                          document_symbol("Broken.groovy"),
+                          hover("zoo/Dog.groovy", at(DOG, "sound", 0, 1)),
+                          change("Broken.groovy", BROKEN.replace("(1 + ", "(1 + 2)"), 2),
+                          hover("Broken.groovy", at(BROKEN, "run", 0, 1))]
+    s["errors.unresolved"] = [open_("Uses.groovy", UNRESOLVED),
+                              hover("Uses.groovy", at(UNRESOLVED, "Missing a", 0, 9)),
+                              definition("Uses.groovy", at(UNRESOLVED, "Missing make", 0, 1)),
+                              document_symbol("Uses.groovy")]
+    s["errors.edit_to_broken_and_back"] = [open_("zoo/Dog.groovy", DOG),
+                                           change("zoo/Dog.groovy", DOG.replace("{ \"woof\" }", "{ \"woof\" "), 2),
+                                           document_symbol("zoo/Dog.groovy"),
+                                           change("zoo/Dog.groovy", DOG, 3),
+                                           document_symbol("zoo/Dog.groovy")]
+
+    s["positions.emoji"] = [open_("Emoji.groovy", EMOJI),
+                            hover("Emoji.groovy", at(EMOJI, "after = 1", 0, 1)),
+                            definition("Emoji.groovy", at(EMOJI, "after + 1", 0, 1)),
+                            references("Emoji.groovy", at(EMOJI, "after = 1", 0, 1)),
+                            document_symbol("Emoji.groovy")]
+    s["positions.crlf"] = [open_("Crlf.groovy", CRLF),
+                           definition("Crlf.groovy", at(CRLF, "value * 2", 0, 1)),
+                           hover("Crlf.groovy", at(CRLF, "twice", 0, 1)),
+                           references("Crlf.groovy", at(CRLF, "value = 1", 0, 1)),
+                           document_symbol("Crlf.groovy")]
+    s["positions.outside_document"] = [open_("zoo/Dog.groovy", DOG),
+                                       hover("zoo/Dog.groovy", {"line": 2, "character": 500}),
+                                       hover("zoo/Dog.groovy", {"line": 400, "character": 0}),
+                                       definition("zoo/Dog.groovy", {"line": 400, "character": 3}),
+                                       references("zoo/Dog.groovy", {"line": 2, "character": 500}),
+                                       hover("Unopened.groovy", {"line": 0, "character": 0})]
+
+    s["completion.members_and_types"] = [open_("Complete.groovy", COMPLETE),
+                                         completion("Complete.groovy", at(COMPLETE, "text.", 0, 5)),
+                                         completion("Complete.groovy", at(COMPLETE, "local =", 0, 3)),
+                                         completion("Complete.groovy", at(COMPLETE, "ConcurrentHashMap", 0, 10))]
+    s["completion.import"] = [open_("C.groovy", COMPLETE_IMPORT),
+                              completion("C.groovy", at(COMPLETE_IMPORT, "conc", 0, 4))]
+    s["completion.constructor"] = [open_("N.groovy", COMPLETE_NEW),
+                                   completion("N.groovy", at(COMPLETE_NEW, "HashM", 0, 5))]
+
+    s["workspace.files_on_disk"] = [open_("UsesDisk.groovy", USES_DISK),
+                                    definition("UsesDisk.groovy", at(USES_DISK, "answer", 0, 1)),
+                                    workspace_symbol("FromDisk"),
+                                    hover("UsesDisk.groovy", at(USES_DISK, "answer", 0, 1))]
+    s["config.classpath_jar"] = [open_("UsesJar.groovy", USES_JAR),
+                                 hover("UsesJar.groovy", at(USES_JAR, "Widget w", 0, 1)),
+                                 config(["{rootpath}/lib/widget.jar"]),
+                                 hover("UsesJar.groovy", at(USES_JAR, "Widget w", 0, 1)),
+                                 completion("UsesJar.groovy", at(USES_JAR, "w.size", 0, 2)),
+                                 signature_help("UsesJar.groovy", at(USES_JAR, "size(3", 0, 5)),
+                                 config(["{rootpath}/lib/missing.jar"]),
+                                 hover("UsesJar.groovy", at(USES_JAR, "Widget w", 0, 1)),
+                                 {"method": "workspace/didChangeConfiguration", "params": {"settings": "not an object"}}]
+
+    s["protocol.unknown_and_lifecycle"] = [open_("zoo/Dog.groovy", DOG),
+                                           {"method": "textDocument/formatting",
+                                            "params": {"textDocument": {"uri": uri("zoo/Dog.groovy")},
+                                                       "options": {"tabSize": 4, "insertSpaces": True}}},
+                                           {"method": "custom/notAMethod", "params": {}},
+                                           {"method": "$/unknownRequest", "params": {}},
+                                           {"method": "$/cancelRequest", "params": {"id": 99}, "notification": True},
+                                           {"method": "textDocument/didSave",
+                                            "params": {"textDocument": {"uri": uri("zoo/Dog.groovy")}}}]
+    return s
+
+
+def build_widget_jar(dest):
+    """Compiles jardemo.Widget into a jar with the JDK on PATH."""
+    tmp = tempfile.mkdtemp()
+    try:
+        src = os.path.join(tmp, "jardemo")
+        os.makedirs(src)
+        with open(os.path.join(src, "Widget.java"), "w") as f:
+            f.write(WIDGET_JAVA)
+        subprocess.run(["javac", "--release", "8", "-d", os.path.join(tmp, "out"), os.path.join(src, "Widget.java")],
+                       check=True, capture_output=True)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        subprocess.run(["jar", "--create", "--date=2026-01-01T00:00:00Z", "--file", dest, "-C",
+                        os.path.join(tmp, "out"), "."], check=True)
+    finally:
+        shutil.rmtree(tmp)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for old in os.listdir(OUT):
+        path = os.path.join(OUT, old)
+        if old.startswith("Manual."):
+            shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+    for name, messages in sessions().items():
+        with open(os.path.join(OUT, f"Manual.{name}.client.jsonl"), "w", encoding="utf-8") as f:
+            for m in messages:
+                m = {k: v for k, v in m.items() if k != "notification"}
+                f.write(json.dumps(m, ensure_ascii=False) + "\n")
+    disk = os.path.join(OUT, "Manual.workspace.files_on_disk.files", "src", "main", "groovy", "lib")
+    os.makedirs(disk)
+    with open(os.path.join(disk, "FromDisk.groovy"), "w") as f:
+        f.write(ON_DISK)
+    build_widget_jar(os.path.join(OUT, "Manual.config.classpath_jar.files", "lib", "widget.jar"))
+    print(f"wrote {len(sessions())} sessions to {os.path.normpath(OUT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

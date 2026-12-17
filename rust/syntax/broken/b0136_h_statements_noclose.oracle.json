@@ -1,0 +1,1 @@
+{"file":"b0136_h_statements_noclose.groovy","error":{"line":61,"column":10,"lastLine":61,"lastColumn":11,"fatal":false,"message":"Unexpected input: 'finally'"},"errors":[{"line":61,"column":10,"lastLine":61,"lastColumn":11,"fatal":false,"message":"Unexpected input: 'finally' @ line 61, column 10."}],"nodes":[]}

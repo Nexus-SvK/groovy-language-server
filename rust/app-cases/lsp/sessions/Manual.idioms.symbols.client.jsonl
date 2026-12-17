@@ -1,0 +1,5 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy", "languageId": "groovy", "version": 1, "text": "package demo\n\nimport java.time.LocalDate\n\n/**\n * Greets people.\n */\nclass Greeter {\n    String name\n    int count = 0\n    static final String PREFIX = \"Hi\"\n\n    /**\n     * Says hello.\n     * @param who the person\n     */\n    String greet(String who, int times = 1) {\n        def msg = \"${PREFIX} $who from ${name}\"\n        (1..times).each { i -> count++ }\n        return msg\n    }\n\n    List<String> names(List<String> xs) {\n        xs.collect { it.toUpperCase() }.findAll { it.size() > 2 }\n    }\n}\n\ndef g = new Greeter(name: \"bob\")\nprintln g.greet(\"ann\")\ng.names([\"a\", \"bcd\"]).each { println it }\ndef today = LocalDate.now()\ndef n = 1\ndef big = 1.5\ndef s = 'single' + /slashy/\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": "Gre"}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "workspace/symbol", "params": {"query": "zzz"}}

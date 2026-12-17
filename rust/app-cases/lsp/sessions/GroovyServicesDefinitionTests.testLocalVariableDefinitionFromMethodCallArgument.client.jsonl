@@ -1,0 +1,2 @@
+{"method":"textDocument/didOpen","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Definitions.groovy","languageId":"groovy","version":1,"text":"class Definitions {\n  public Definitions() {\n    int localVar\n    this.method(localVar)\n  }\n  public void method(int param) {}\n}"}}}
+{"method":"textDocument/definition","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Definitions.groovy"},"position":{"line":3,"character":18}}}

@@ -1,0 +1,6 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy", "languageId": "groovy", "version": 1, "text": "package zoo\n\nclass Dog extends Animal implements Comparable<Dog> {\n    int age\n    String sound() { \"woof\" }\n    int compareTo(Dog other) { age <=> other.age }\n}\n"}}}
+{"method": "textDocument/formatting", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "options": {"tabSize": 4, "insertSpaces": true}}}
+{"method": "custom/notAMethod", "params": {}}
+{"method": "$/unknownRequest", "params": {}}
+{"method": "$/cancelRequest", "params": {"id": 99}}
+{"method": "textDocument/didSave", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}}}

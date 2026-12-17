@@ -1,0 +1,2 @@
+{"method":"textDocument/didOpen","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy","languageId":"groovy","version":1,"text":"class Completion {\n  public Completion() {\n    Completion.\n  }\n  public static void staticMethod() {}\n}"}}}
+{"method":"textDocument/completion","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy"},"position":{"line":2,"character":15}}}

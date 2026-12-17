@@ -1,0 +1,2 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/C.groovy", "languageId": "groovy", "version": 1, "text": "import java.util.conc\nclass C {}\n"}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/C.groovy"}, "position": {"line": 0, "character": 21}, "context": {"triggerKind": 1}}}

@@ -1,0 +1,2 @@
+class Completion {
+  String memberMethod() {}

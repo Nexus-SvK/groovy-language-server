@@ -1,0 +1,2 @@
+@interface A implements B {
+}

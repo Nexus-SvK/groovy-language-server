@@ -1,0 +1,19 @@
+[package]
+name = "groovyls-grammar"
+version = "0.1.0"
+edition = "2024"
+description = "Groovy 4.0.26's ANTLR grammar (lexer and parser ATNs) and the ANTLR runtime it runs on, ported for exact syntax errors (unit 5, ADR-018)"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+flate2 = "1.1.11"
+serde_json = "1.0.157"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

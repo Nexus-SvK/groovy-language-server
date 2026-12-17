@@ -1,0 +1,1 @@
+{"file":"e_extends_nothing.groovy","error":{"line":2,"column":19,"lastLine":2,"lastColumn":20,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":2,"column":19,"lastLine":2,"lastColumn":20,"fatal":false,"message":"Unexpected input: '{' @ line 2, column 19."}],"nodes":[]}

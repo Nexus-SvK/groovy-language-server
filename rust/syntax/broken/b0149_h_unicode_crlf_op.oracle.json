@@ -1,0 +1,1 @@
+{"file":"b0149_h_unicode_crlf_op.groovy","error":{"line":5,"column":5,"lastLine":5,"lastColumn":6,"fatal":false,"message":"Unexpected input: 'def'"},"errors":[{"line":5,"column":5,"lastLine":5,"lastColumn":6,"fatal":false,"message":"Unexpected input: 'def' @ line 5, column 5."}],"nodes":[]}

@@ -1,0 +1,1 @@
+{"file":"b0483_s_Manual.errors.syntax_0_dot.groovy","error":{"line":2,"column":9,"lastLine":2,"lastColumn":10,"fatal":false,"message":"Unexpected input: 'void.'"},"errors":[{"line":2,"column":9,"lastLine":2,"lastColumn":10,"fatal":false,"message":"Unexpected input: 'void.' @ line 2, column 9."}],"nodes":[]}

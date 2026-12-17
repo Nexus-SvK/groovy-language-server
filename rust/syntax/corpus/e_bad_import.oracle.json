@@ -1,0 +1,1 @@
+{"file":"e_bad_import.groovy","error":{"line":1,"column":18,"lastLine":1,"lastColumn":19,"fatal":false,"message":"Unexpected input: '\\n'"},"errors":[{"line":1,"column":18,"lastLine":1,"lastColumn":19,"fatal":false,"message":"Unexpected input: '\\n' @ line 1, column 18."}],"nodes":[]}

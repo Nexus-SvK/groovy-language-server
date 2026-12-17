@@ -1,0 +1,1 @@
+{"file":"b0477_s_Manual.errors.edit_to_broken_noclose.groovy","error":{"line":8,"column":1,"lastLine":8,"lastColumn":2,"fatal":false,"message":"Unexpected input: '<EOF>'"},"errors":[{"line":8,"column":1,"lastLine":8,"lastColumn":2,"fatal":false,"message":"Unexpected input: '<EOF>' @ line 8, column 1."}],"nodes":[]}

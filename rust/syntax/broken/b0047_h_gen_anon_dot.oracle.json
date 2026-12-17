@@ -1,0 +1,1 @@
+{"file":"b0047_h_gen_anon_dot.groovy","error":{"line":2,"column":11,"lastLine":2,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'def. r('"},"errors":[{"line":2,"column":11,"lastLine":2,"lastColumn":12,"fatal":false,"message":"Unexpected input: 'def. r(' @ line 2, column 11."}],"nodes":[]}

@@ -1,0 +1,1 @@
+{"file":"b0092_h_gen_inner_dot.groovy","error":{"line":3,"column":15,"lastLine":3,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'def. o('"},"errors":[{"line":3,"column":15,"lastLine":3,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'def. o(' @ line 3, column 15."}],"nodes":[]}

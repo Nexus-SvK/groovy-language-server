@@ -1,0 +1,1 @@
+{"file":"b0473_s_Manual.errors.edit_to_broken_quote.groovy","error":{"line":5,"column":22,"lastLine":5,"lastColumn":23,"fatal":true,"message":"Unexpected character: '\"'"},"errors":[{"line":5,"column":22,"lastLine":5,"lastColumn":23,"fatal":true,"message":"Unexpected character: '\"' @ line 5, column 22."}],"nodes":[]}

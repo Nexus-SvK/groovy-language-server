@@ -1,0 +1,3 @@
+sealed enum E {
+  A
+}

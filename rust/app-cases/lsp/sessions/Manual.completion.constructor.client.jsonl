@@ -1,0 +1,2 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/N.groovy", "languageId": "groovy", "version": 1, "text": "class N {\n    void run() {\n        def m = new HashM\n    }\n}\n"}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/N.groovy"}, "position": {"line": 2, "character": 25}, "context": {"triggerKind": 1}}}

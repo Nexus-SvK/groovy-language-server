@@ -1,0 +1,9 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"message":"unable to resolve class Animal\n @ line 3, column 1.","range":{"end":{"character":1,"line":6},"start":{"character":0,"line":2}},"severity":2}],"uri":"{root}/src/main/groovy/zoo/Dog.groovy"}}
+{"id":2,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage zoo\nclass Dog extends Animal\n```"}}}
+{"id":3,"jsonrpc":"2.0","result":null}
+{"id":4,"jsonrpc":"2.0","result":[]}
+{"id":5,"jsonrpc":"2.0","result":[{"range":{"end":{"character":1,"line":6},"start":{"character":0,"line":2}},"uri":"{root}/src/main/groovy/zoo/Dog.groovy"}]}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"{root}/src/main/groovy/zoo/Dog.groovy"}}
+{"id":6,"jsonrpc":"2.0","result":null}
+{"id":7,"jsonrpc":"2.0","result":{}}

@@ -1,0 +1,160 @@
+# Rust rework map
+
+**Goal:** a standalone Rust language server for Groovy that behaves like the Java server in this
+repo (see [DECISIONS.md](DECISIONS.md) ADR-001 to ADR-007), with the Java code kept as reference.
+
+Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.md](RULES.md) and
+[GLOSSARY.md](GLOSSARY.md). Claim a unit below before starting it.
+
+## Decisions
+
+| ADR | Title |
+| --- | --- |
+| [001](DECISIONS.md#adr-001-write-a-groovy-front-end-in-rust-instead-of-porting-the-java-units) | Write a Groovy front end in Rust |
+| [002](DECISIONS.md#adr-002-prove-behavior-with-recorded-lsp-sessions) | Prove behavior with recorded LSP sessions |
+| [003](DECISIONS.md#adr-003-equivalence-bar) | Equivalence bar |
+| [004](DECISIONS.md#adr-004-keep-configuration-and-transport) | Keep configuration and transport |
+| [005](DECISIONS.md#adr-005-feature-scope-is-frozen-until-cutover) | Feature scope frozen until cutover |
+| [006](DECISIONS.md#adr-006-targets-and-packaging) | Targets and packaging |
+| [007](DECISIONS.md#adr-007-checkpoints-and-cutover) | Checkpoints and cutover |
+| [008](DECISIONS.md#adr-008-find-the-jdk-and-read-its-classes-in-rust) | Find the JDK and read its classes in Rust |
+| [009](DECISIONS.md#adr-009-parse-with-tree-sitter-and-lower-to-a-groovy-shaped-ast) | Parse with tree-sitter, lower to a Groovy-shaped AST |
+| [010](DECISIONS.md#adr-010-files-with-syntax-errors-behave-as-in-java-until-cutover) | Files with syntax errors behave as in Java |
+| [011](DECISIONS.md#adr-011-known-bugs) | Known bugs |
+| [012](DECISIONS.md#adr-012-lsp-stack) | LSP stack |
+| [013](DECISIONS.md#adr-013-class-files) | Class files |
+| [014](DECISIONS.md#adr-014-recordings-are-made-on-jdk-21) | Recordings are made on JDK 21 |
+| [015](DECISIONS.md#adr-015-groovys-own-classes-come-from-a-generated-table) | Groovy's own classes come from a generated table |
+| [016](DECISIONS.md#adr-016-member-order-of-reflection-backed-jdk-types-comes-from-a-recorded-table) | Member order of reflection-backed JDK types from a recorded table |
+| [017](DECISIONS.md#adr-017-do-not-reproduce-groovys-crash-on-trait-and-default-method-implementations) | Do not reproduce Groovy's crash on trait/default-method implementations |
+| [018](DECISIONS.md#adr-018-syntax-errors-come-from-a-port-of-groovys-own-grammar) | Syntax errors come from a port of Groovy's own grammar |
+
+## Units
+
+Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
+
+| # | Unit | Depends on | State |
+| ---: | --- | --- | --- |
+| 0 | Session recorder and replay (LSP framing, normalizer per ADR-003) | - | done 2026-12-16: 66 sessions (47 from JUnit, 19 hand-made), recorded on JDK 21; Java replays 66/66 twice |
+| 1 | Front door: Rust LSP server on stdio, forwards every method to the Java server | 0 | done 2026-12-16: 66/66 replay, fallback rate 100% (493 of 493 messages) |
+| 2 | Front end: parser and AST with positions | research | done 2026-12-16 (rust/syntax): 80/80 corpus files, 2,386/2,386 nodes match the Groovy 4.0.26 oracle; syntax-error positions left to unit 5 |
+| 3 | Front end: class-file reader for JDK and classpath jars, class index | research | done 2026-12-16 (rust/classpath): matches the Groovy/ClassGraph oracle on Temurin 21 except member order of 78 reflection-backed classes and Groovy's own classes; see rust/classpath/DIFFERENCES.md |
+| 4 | Front end: name and type resolution (to what CANONICALIZATION gives the providers) | 2, 3 | done 2026-12-16 (rust/resolve): 87/87 compared oracle cases match exactly, incl. generated inner-class and enum members; 1 case excluded by ADR-017 |
+| 5 | Diagnostics (syntax and resolution errors) | 2, 4 | done 2026-12-17: syntax errors come from a port of Groovy's own grammar and ANTLR runtime (rust/grammar, ADR-018, milestones 5a-5f below) and resolution errors are exact (87/87); all broken files match the Java server except b0055 (ResolveVisitor's abstract-interface instantiation, a resolution check not ported) |
+| 6 | documentSymbol, workspace symbol | 2 | open |
+| 7 | definition, typeDefinition | 4 | open |
+| 8 | hover | 4 | open |
+| 9 | references, rename | 4 | open |
+| 10 | signatureHelp | 4 | open |
+| 11 | completion | 3, 4 | open |
+| 12 | Lift: remove the Java fallback; update vscode-extension and sublime-text | all | open |
+
+## Open questions
+
+- **Error data of unimplemented methods.** Methods lsp4j declares but this server does not
+  implement (e.g. `textDocument/formatting`) answer -32603 with a Java stack trace in
+  `error.data`. The front door passes it through, so replay matches today; once a Rust unit must
+  answer them, the user decides whether `data` is part of the contract (needs an ADR).
+- **Unrecordable bug.** The endless loop in `Positions.getOffset` (ADR-011) is reached by a
+  completion or ranged didChange past the end of the text; it cannot be recorded (Java hangs),
+  so the Rust behavior there gets a Rust test instead.
+
+## Unit 5: syntax errors from Groovy's grammar (ADR-018)
+
+Milestones, each held to an oracle (crate `rust/grammar`):
+
+| # | Milestone | Oracle | State |
+| ---: | --- | --- | --- |
+| 5a | Grammar data: Groovy 4.0.26's serialized ATNs and vocabulary | extracted from the jar | done 2026-12-16: rust/grammar/data/grammar.json.gz (oracle/extract.sh), grammar sources in rust/grammar/grammar/ |
+| 5b | ATN deserializer | the fork's deserialized ATN (states, rules, transitions) | done 2026-12-16: rust/grammar (groovyls-grammar) src/deserialize.rs, optimizer passes included; tests/atn.rs matches oracle/atn.json.gz (oracle/atn.sh, AtnStructure.java) state for state, lexer 1864 and parser 1885 states |
+| 5c | Lexer with Groovy's lexer predicates, actions and modes | token streams of corpus and broken files | done 2026-12-16: rust/grammar src/lexer.rs (fork Lexer + LexerATNSimulator without the DFA cache, GroovyLexer members, rollback) and src/chars.rs (Java 21 Character classes, data/chars.json.gz); tests/lexer.rs matches oracle/tokens.json.gz (oracle/tokens.sh, TokenDump.java) on 763 files (corpus, broken, grammar/lexcases): tokens, listener errors and the stopping exception |
+| 5d | LL parser simulator with Groovy's predicates | accept/reject on corpus and broken files | done 2026-12-16: rust/grammar src/parser.rs (the generated GroovyParser's walk: LL(1) tests vs adaptivePredict, + loops, left-recursive contexts, Groovy's predicates, t arguments/locals/returns, switch-expression counter, bail error strategy, SLL then LL as AstBuilder.buildCST), src/predict.rs (fork ParserATNSimulator, SLL DFA cache), src/pcontext.rs, src/pconfig.rs, src/semantic.rs, src/ll1.rs, src/tokens.rs; tests/parser.rs matches oracle/parse.json.gz (oracle/parse.sh, ParseTrace.java) on 780 files: every adaptivePredict call and result, how each phase ends, listener errors, tokens read, parse tree; tests/ll1.rs matches the 120 adaptivePredict decisions in the bytecode (oracle/adaptive.sh). Groovy's results do not depend on its DFA cache (fresh vs shared runs identical) |
+| 5e | Error strategy: position, message, count | `rust/syntax/broken/diagnostics.jsonl` | done 2026-12-17: rust/grammar src/errors.rs (AstBuilder.buildCST's collected SyntaxExceptions: every listener error, a lexer GroovySyntaxError as fatal; LanguageServerErrorCollector never stops early); tests/diagnostics.rs matches the parse errors of 644 of 648 broken files, the 4 others are pending (3 AstBuilder checks, 5f; 1 ResolveVisitor error). groovyls-syntax now takes the verdict and errors from Groovy's grammar and lowers accepted files with tree-sitter (one broken file, b0055, has no AST: Groovy accepts it, tree-sitter does not); groovyls-resolve publishes every syntax error: diag-parse 18/18 |
+| 5f | AstBuilder's semantic syntax errors | broken files | done 2026-12-17: rust/grammar src/ast_checks.rs (+ ast_checks/decl.rs, ast_checks/exprs.rs) walks the parse tree in AstBuilder's order; errors it throws stop the walk and leave no AST, errors it only collects (`super` casts, record instance fields, compact constructors) keep the AST and the compile goes on (groovyls-syntax returns both, groovyls-resolve publishes them before resolution errors). Every reachable check is ported: command expressions, assignments, assert, try and resources, break/continue/return, class headers, ModifierManager, methods (incl. interface parameter defaults), parameters, split properties, records and compact constructors, arguments, lists, spread, array dimensions, void, primitive calls, number literals (deferred), switch statements and expressions. tests/ast_checks.rs matches oracle/astcases.jsonl (oracle/astcases.sh) on 153 cases in grammar/astcases/; rust/resolve/tests/astcases.rs checks the same cases through the whole compile (AstBuilder and resolution errors). Not ported, unreachable from Groovy's grammar: the `Unsupported ...` errors, `Method body is required` (t=1 never occurs), `` `yield` is expected`` (a branch always has a statement), `Import statement not expected here` and `The statement(...) not expected here`, `Unexpected arguments`/`Unsupported arguments`, `void[] is an invalid type`, TryWithResourcesASTTransformation's check. Approximation: `Expression.getText()` in messages (interface parameter defaults, this()/super() calls) covers literals, variables and calls by name, else the source text |
+
+### Background
+
+- **Syntax-error diagnostics.** Groovy reports a syntax error where its ANTLR parser's
+  prediction fails (`Unexpected input: '<text from the decision start>'`), one character wide,
+  and in the server about half of them twice (`LanguageServerErrorCollector` lets the source be
+  parsed again). On 648 generated broken files (`rust/syntax/oracle/broken.py`, Groovy's
+  diagnostics in `rust/syntax/broken/diagnostics.jsonl`), tree-sitter's first error is on
+  Groovy's line for 54%, at its exact position for 31%, and the two disagree on whether there is
+  an error at all for 10 files. Matching exactly needs Groovy's own grammar and error strategy.
+
+## Open questions from unit 3
+
+- Overload order of core JDK types (ADR-016) and Groovy's own classes (ADR-015): done in
+  rust/classpath (`src/bundled.rs`); every class fact now matches the oracle.
+- **Open-file order (unit 4 and the services).** The Java server keeps open documents in a
+  `HashMap<URI, String>` (`FileContentsTracker`), so it adds them to the compilation unit in
+  Java's hash order over the URIs, which decides error order and which files go unparsed after a
+  syntax error. The Rust server must reproduce `java.net.URI.hashCode` and `HashMap` iteration.
+- **Incremental compilation (services).** Later requests reuse the compilation unit and replace
+  only changed sources (`CompilationUnitFactory.create`); unit 4's oracle compiles each case
+  fresh, so this behavior is held to the recorded sessions only.
+- **Java crashes on some code.** Groovy 4.0.26 throws `GroovyBugError` in CANONICALIZATION
+  whenever a class implements a trait or an interface with a default method (minimal cases:
+  `trait N {}; class C implements N {}`, `interface S { default String d() { "s" } }; class C
+  implements S {}`); the server logs it and keeps the half-transformed AST. Decided by ADR-017:
+  the Rust server resolves it correctly and the difference is intended.- **cafebabe 0.9.0** rejects one valid JDK 25 class (a dynamic constant as a bootstrap argument);
+  `read_class` retries around it. Worth reporting upstream; note under ADR-013 if kept.
+
+## Facts checked
+
+- Groovy columns (unit 2): a node starts at a code-point column and ends at its last token's start
+  plus that token's UTF-16 length, so after an emoji the next token's start is one column short in
+  UTF-16 terms. This is the off-by-one ADR-011 keeps. The parser research's claim that Groovy
+  counts code points throughout was only half right.
+
+- The Java server, built with Gradle 9.1 on Temurin 21 (ADR-014), passes all 51 JUnit tests, and
+  the shadow jar answers `initialize` and `shutdown` over stdio (`shutdown` returns `{}`).
+- On JDK 21 the 66 sessions replay 66/66 against Java twice and through the front door; Java's
+  stderr shows no compile crashes in the idioms, multi-file and syntax-error sessions.
+- Java limits the recordings show (to port as they are, ADR-005): renaming a class or a method
+  used in other files returns no edits; signatureHelp in a script body returns no signatures;
+  typeDefinition of a script variable or JDK type returns nothing; `def msg = "${..}"` hovers as
+  `GString msg` and `def s = 'a' + /b/` as `Object s`.
+
+## Recorded sessions
+
+- `rust/recorder/capture.sh` turns the JUnit tests into client sessions
+  (`rust/app-cases/lsp/sessions/GroovyServices*.client.jsonl`); src/ is not changed.
+- `rust/recorder/sessions.py` writes the hand-made sessions (`Manual.*`): idiomatic Groovy
+  (closures, GStrings, default parameters, scripts), hover, references, rename, document and
+  workspace symbols, several files, didChange/didClose, syntax and unresolved-class errors, emoji
+  and CRLF positions, positions outside the document, files on disk, a classpath jar via
+  didChangeConfiguration, unknown methods. A `<name>.files/` folder next to a session is copied
+  into the workspace; `{rootpath}` is the workspace as a plain path.
+- `rust/lsp-replay` records a server's answers (`*.server.jsonl`) and replays another server
+  against them, normalized per ADR-003:
+
+  ```sh
+  cargo build --release --manifest-path rust/lsp-replay/Cargo.toml
+  JAVA_HOME=/usr/lib/jvm/temurin-21-jdk ./gradlew build
+  rust/lsp-replay/target/release/lsp-replay record rust/app-cases/lsp/sessions -- /usr/lib/jvm/temurin-21-jdk/bin/java -jar "$PWD/build/libs/groovy-language-server-all.jar"
+  ```
+
+  `replay` instead of `record` compares; add `--case <name>` to rerun one session. The JDK the
+  sessions were recorded on is in `rust/app-cases/lsp/JDK.txt` (ADR-008).
+
+## Front door
+
+- `rust/app` (binary `groovy-language-server`) is written by hand rather than scaffolded with
+  `rust-anything app front-door`: that scaffolds a clap CLI or an axum server, and this app is an
+  LSP server on stdio (ADR-002). It relays frames byte for byte; `route()` in
+  `rust/app/src/main.rs` is where a ported unit claims its methods.
+- Replay it, with its fallback journal for the fallback rate:
+
+  ```sh
+  cargo build --release --manifest-path rust/app/Cargo.toml
+  GROOVYLS_FALLBACK_CMD="/usr/lib/jvm/temurin-21-jdk/bin/java -jar $PWD/build/libs/groovy-language-server-all.jar" \
+  RUST_ANYTHING_FALLBACK_JOURNAL=/tmp/fallback.journal \
+  rust/lsp-replay/target/release/lsp-replay replay rust/app-cases/lsp/sessions -- "$PWD/rust/app/target/release/groovy-language-server"
+  ```
+
+## Out of scope
+
+- New LSP features before cutover (ADR-005).
+- The `deployMoonshine*` Gradle tasks: they copy the jar into a Moonshine-IDE checkout; Moonshine's
+  switch to the binary is the user's step at cutover.

@@ -1,0 +1,1132 @@
+{
+ "rules": [
+  {
+   "name": "compilationUnit",
+   "context": "CompilationUnit",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "scriptStatements",
+   "context": "ScriptStatements",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "scriptStatement",
+   "context": "ScriptStatement",
+   "t": false,
+   "calls": {
+    "methodDeclaration": "3"
+   }
+  },
+  {
+   "name": "packageDeclaration",
+   "context": "PackageDeclaration",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "importDeclaration",
+   "context": "ImportDeclaration",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeDeclaration",
+   "context": "TypeDeclaration",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "modifier",
+   "context": "Modifier",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "modifiersOpt",
+   "context": "ModifiersOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "modifiers",
+   "context": "Modifiers",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classOrInterfaceModifiersOpt",
+   "context": "ClassOrInterfaceModifiersOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classOrInterfaceModifiers",
+   "context": "ClassOrInterfaceModifiers",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classOrInterfaceModifier",
+   "context": "ClassOrInterfaceModifier",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableModifier",
+   "context": "VariableModifier",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableModifiersOpt",
+   "context": "VariableModifiersOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableModifiers",
+   "context": "VariableModifiers",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeParameters",
+   "context": "TypeParameters",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeParameter",
+   "context": "TypeParameter",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeBound",
+   "context": "TypeBound",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeList",
+   "context": "TypeList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classDeclaration",
+   "context": "ClassDeclaration",
+   "t": true,
+   "calls": {
+    "classBody": "$t"
+   }
+  },
+  {
+   "name": "classBody",
+   "context": "ClassBody",
+   "t": true,
+   "calls": {
+    "classBodyDeclaration": "$t"
+   }
+  },
+  {
+   "name": "enumConstants",
+   "context": "EnumConstants",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "enumConstant",
+   "context": "EnumConstant",
+   "t": false,
+   "calls": {
+    "anonymousInnerClassDeclaration": "1"
+   }
+  },
+  {
+   "name": "classBodyDeclaration",
+   "context": "ClassBodyDeclaration",
+   "t": true,
+   "calls": {
+    "memberDeclaration": "$t"
+   }
+  },
+  {
+   "name": "memberDeclaration",
+   "context": "MemberDeclaration",
+   "t": true,
+   "calls": {
+    "methodDeclaration": "0"
+   }
+  },
+  {
+   "name": "methodDeclaration",
+   "context": "MethodDeclaration",
+   "t": true,
+   "calls": {
+    "returnType": "$ct"
+   }
+  },
+  {
+   "name": "compactConstructorDeclaration",
+   "context": "CompactConstructorDeclaration",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "methodName",
+   "context": "MethodName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "returnType",
+   "context": "ReturnType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "fieldDeclaration",
+   "context": "FieldDeclaration",
+   "t": false,
+   "calls": {
+    "variableDeclaration": "1"
+   }
+  },
+  {
+   "name": "variableDeclarators",
+   "context": "VariableDeclarators",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableDeclarator",
+   "context": "VariableDeclarator",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableDeclaratorId",
+   "context": "VariableDeclaratorId",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableInitializer",
+   "context": "VariableInitializer",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableInitializers",
+   "context": "VariableInitializers",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "emptyDims",
+   "context": "EmptyDims",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "emptyDimsOpt",
+   "context": "EmptyDimsOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "standardType",
+   "context": "Type",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "type",
+   "context": "Type",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classOrInterfaceType",
+   "context": "ClassOrInterfaceType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "generalClassOrInterfaceType",
+   "context": "ClassOrInterfaceType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "standardClassOrInterfaceType",
+   "context": "ClassOrInterfaceType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "primitiveType",
+   "context": "PrimitiveType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeArguments",
+   "context": "TypeArguments",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeArgument",
+   "context": "TypeArgument",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "annotatedQualifiedClassName",
+   "context": "AnnotatedQualifiedClassName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedClassNameList",
+   "context": "QualifiedClassNameList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "formalParameters",
+   "context": "FormalParameters",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "formalParameterList",
+   "context": "FormalParameterList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "thisFormalParameter",
+   "context": "ThisFormalParameter",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "formalParameter",
+   "context": "FormalParameter",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "methodBody",
+   "context": "MethodBody",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedName",
+   "context": "QualifiedName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedNameElement",
+   "context": "QualifiedNameElement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedNameElements",
+   "context": "QualifiedNameElements",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedClassName",
+   "context": "QualifiedClassName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "qualifiedStandardClassName",
+   "context": "QualifiedStandardClassName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "literal",
+   "context": "Literal",
+   "t": false,
+   "labels": [
+    "IntegerLiteralAlt",
+    "FloatingPointLiteralAlt",
+    "StringLiteralAlt",
+    "BooleanLiteralAlt",
+    "NullLiteralAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "gstring",
+   "context": "Gstring",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "gstringValue",
+   "context": "GstringValue",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "gstringPath",
+   "context": "GstringPath",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "lambdaExpression",
+   "context": "StandardLambdaExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "standardLambdaExpression",
+   "context": "StandardLambdaExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "lambdaParameters",
+   "context": "StandardLambdaParameters",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "standardLambdaParameters",
+   "context": "StandardLambdaParameters",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "lambdaBody",
+   "context": "LambdaBody",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "closure",
+   "context": "Closure",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "closureOrLambdaExpression",
+   "context": "ClosureOrLambdaExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "blockStatementsOpt",
+   "context": "BlockStatementsOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "blockStatements",
+   "context": "BlockStatements",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "annotationsOpt",
+   "context": "AnnotationsOpt",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "annotation",
+   "context": "Annotation",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValues",
+   "context": "ElementValues",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "annotationName",
+   "context": "AnnotationName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValuePairs",
+   "context": "ElementValuePairs",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValuePair",
+   "context": "ElementValuePair",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValuePairName",
+   "context": "ElementValuePairName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValue",
+   "context": "ElementValue",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "elementValueArrayInitializer",
+   "context": "ElementValueArrayInitializer",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "block",
+   "context": "Block",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "blockStatement",
+   "context": "BlockStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "localVariableDeclaration",
+   "context": "LocalVariableDeclaration",
+   "t": false,
+   "calls": {
+    "variableDeclaration": "0"
+   }
+  },
+  {
+   "name": "variableDeclaration",
+   "context": "VariableDeclaration",
+   "t": true,
+   "calls": {}
+  },
+  {
+   "name": "typeNamePairs",
+   "context": "TypeNamePairs",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeNamePair",
+   "context": "TypeNamePair",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "variableNames",
+   "context": "VariableNames",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "conditionalStatement",
+   "context": "ConditionalStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "ifElseStatement",
+   "context": "IfElseStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchStatement",
+   "context": "SwitchStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "loopStatement",
+   "context": "LoopStatement",
+   "t": false,
+   "labels": [
+    "ForStmtAlt",
+    "WhileStmtAlt",
+    "DoWhileStmtAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "continueStatement",
+   "context": "ContinueStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "breakStatement",
+   "context": "BreakStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "yieldStatement",
+   "context": "YieldStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "tryCatchStatement",
+   "context": "TryCatchStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "assertStatement",
+   "context": "AssertStatement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "statement",
+   "context": "Statement",
+   "t": false,
+   "labels": [
+    "BlockStmtAlt",
+    "ConditionalStmtAlt",
+    "LoopStmtAlt",
+    "TryCatchStmtAlt",
+    "SynchronizedStmtAlt",
+    "ReturnStmtAlt",
+    "ThrowStmtAlt",
+    "BreakStmtAlt",
+    "ContinueStmtAlt",
+    "YieldStmtAlt",
+    "LabeledStmtAlt",
+    "AssertStmtAlt",
+    "LocalVariableDeclarationStmtAlt",
+    "ExpressionStmtAlt",
+    "EmptyStmtAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "catchClause",
+   "context": "CatchClause",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "catchType",
+   "context": "CatchType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "finallyBlock",
+   "context": "FinallyBlock",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "resources",
+   "context": "Resources",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "resourceList",
+   "context": "ResourceList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "resource",
+   "context": "Resource",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchBlockStatementGroup",
+   "context": "SwitchBlockStatementGroup",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchLabel",
+   "context": "SwitchLabel",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "forControl",
+   "context": "ForControl",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "enhancedForControl",
+   "context": "EnhancedForControl",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "classicalForControl",
+   "context": "ClassicalForControl",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "forInit",
+   "context": "ForInit",
+   "t": false,
+   "calls": {
+    "expressionList": "false"
+   }
+  },
+  {
+   "name": "forUpdate",
+   "context": "ForUpdate",
+   "t": false,
+   "calls": {
+    "expressionList": "false"
+   }
+  },
+  {
+   "name": "castParExpression",
+   "context": "CastParExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "parExpression",
+   "context": "ParExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "expressionInPar",
+   "context": "ExpressionInPar",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "expressionList",
+   "context": "ExpressionList",
+   "t": false,
+   "calls": {
+    "expressionListElement": "$canSpread"
+   }
+  },
+  {
+   "name": "expressionListElement",
+   "context": "ExpressionListElement",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "enhancedStatementExpression",
+   "context": "EnhancedStatementExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "statementExpression",
+   "context": "StatementExpression",
+   "t": false,
+   "labels": [
+    "CommandExprAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "postfixExpression",
+   "context": "PostfixExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchExpression",
+   "context": "SwitchExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchBlockStatementExpressionGroup",
+   "context": "SwitchBlockStatementExpressionGroup",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "switchExpressionLabel",
+   "context": "SwitchExpressionLabel",
+   "t": false,
+   "calls": {
+    "expressionList": "true"
+   }
+  },
+  {
+   "name": "expression",
+   "context": "Expression",
+   "t": false,
+   "primary": [
+    "CastExprAlt",
+    "PostfixExprAlt",
+    "SwitchExprAlt",
+    "UnaryNotExprAlt",
+    "UnaryAddExprAlt",
+    "MultipleAssignmentExprAlt"
+   ],
+   "recursive": [
+    "PowerExprAlt",
+    "MultiplicativeExprAlt",
+    "AdditiveExprAlt",
+    "ShiftExprAlt",
+    "RelationalExprAlt",
+    "EqualityExprAlt",
+    "RegexExprAlt",
+    "AndExprAlt",
+    "ExclusiveOrExprAlt",
+    "InclusiveOrExprAlt",
+    "LogicalAndExprAlt",
+    "LogicalOrExprAlt",
+    "ConditionalExprAlt",
+    "RelationalExprAlt",
+    "AssignmentExprAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "castOperandExpression",
+   "context": "Expression",
+   "t": false,
+   "labels": [
+    "CastExprAlt",
+    "PostfixExprAlt",
+    "UnaryNotExprAlt",
+    "UnaryAddExprAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "commandExpression",
+   "context": "CommandExpression",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "commandArgument",
+   "context": "CommandArgument",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "pathExpression",
+   "context": "PathExpression",
+   "t": true,
+   "calls": {}
+  },
+  {
+   "name": "pathElement",
+   "context": "PathElement",
+   "t": true,
+   "calls": {
+    "creator": "1"
+   }
+  },
+  {
+   "name": "namePart",
+   "context": "NamePart",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "dynamicMemberName",
+   "context": "DynamicMemberName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "indexPropertyArgs",
+   "context": "IndexPropertyArgs",
+   "t": false,
+   "calls": {
+    "expressionList": "true"
+   }
+  },
+  {
+   "name": "namedPropertyArgs",
+   "context": "NamedPropertyArgs",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "primary",
+   "context": "Primary",
+   "t": false,
+   "labels": [
+    "IdentifierPrmrAlt",
+    "LiteralPrmrAlt",
+    "GstringPrmrAlt",
+    "NewPrmrAlt",
+    "ThisPrmrAlt",
+    "SuperPrmrAlt",
+    "ParenPrmrAlt",
+    "ClosureOrLambdaExpressionPrmrAlt",
+    "ListPrmrAlt",
+    "MapPrmrAlt",
+    "BuiltInTypePrmrAlt"
+   ],
+   "calls": {
+    "creator": "0"
+   }
+  },
+  {
+   "name": "namedPropertyArgPrimary",
+   "context": "Primary",
+   "t": false,
+   "labels": [
+    "IdentifierPrmrAlt",
+    "LiteralPrmrAlt",
+    "GstringPrmrAlt",
+    "ParenPrmrAlt",
+    "ListPrmrAlt",
+    "MapPrmrAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "namedArgPrimary",
+   "context": "Primary",
+   "t": false,
+   "labels": [
+    "IdentifierPrmrAlt",
+    "LiteralPrmrAlt",
+    "GstringPrmrAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "commandPrimary",
+   "context": "Primary",
+   "t": false,
+   "labels": [
+    "IdentifierPrmrAlt",
+    "LiteralPrmrAlt",
+    "GstringPrmrAlt"
+   ],
+   "calls": {}
+  },
+  {
+   "name": "list",
+   "context": "List",
+   "t": false,
+   "calls": {
+    "expressionList": "true"
+   }
+  },
+  {
+   "name": "map",
+   "context": "Map",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "mapEntryList",
+   "context": "MapEntryList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "namedPropertyArgList",
+   "context": "MapEntryList",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "mapEntry",
+   "context": "MapEntry",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "namedPropertyArg",
+   "context": "MapEntry",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "namedArg",
+   "context": "MapEntry",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "mapEntryLabel",
+   "context": "MapEntryLabel",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "namedPropertyArgLabel",
+   "context": "MapEntryLabel",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "namedArgLabel",
+   "context": "MapEntryLabel",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "creator",
+   "context": "Creator",
+   "t": true,
+   "calls": {
+    "anonymousInnerClassDeclaration": "0"
+   }
+  },
+  {
+   "name": "dim",
+   "context": "Dim",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "arrayInitializer",
+   "context": "ArrayInitializer",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "anonymousInnerClassDeclaration",
+   "context": "AnonymousInnerClassDeclaration",
+   "t": true,
+   "calls": {
+    "classBody": "0"
+   }
+  },
+  {
+   "name": "createdName",
+   "context": "CreatedName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "nonWildcardTypeArguments",
+   "context": "NonWildcardTypeArguments",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "typeArgumentsOrDiamond",
+   "context": "TypeArgumentsOrDiamond",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "arguments",
+   "context": "Arguments",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "argumentList",
+   "context": "EnhancedArgumentListInPar",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "enhancedArgumentListInPar",
+   "context": "EnhancedArgumentListInPar",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "firstArgumentListElement",
+   "context": "EnhancedArgumentListElement",
+   "t": false,
+   "calls": {
+    "expressionListElement": "true"
+   }
+  },
+  {
+   "name": "argumentListElement",
+   "context": "EnhancedArgumentListElement",
+   "t": false,
+   "calls": {
+    "expressionListElement": "true"
+   }
+  },
+  {
+   "name": "enhancedArgumentListElement",
+   "context": "EnhancedArgumentListElement",
+   "t": false,
+   "calls": {
+    "expressionListElement": "true"
+   }
+  },
+  {
+   "name": "stringLiteral",
+   "context": "StringLiteral",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "className",
+   "context": "ClassName",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "identifier",
+   "context": "Identifier",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "builtInType",
+   "context": "BuiltInType",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "keywords",
+   "context": "Keywords",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "rparen",
+   "context": "Rparen",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "nls",
+   "context": "Nls",
+   "t": false,
+   "calls": {}
+  },
+  {
+   "name": "sep",
+   "context": "Sep",
+   "t": false,
+   "calls": {}
+  }
+ ]
+}
