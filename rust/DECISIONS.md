@@ -371,3 +371,9 @@ symbols read only these fields. The resolver keeps producing the dump's JSON: it
 the oracle conformance tests compare, so the JSON stays the one boundary between the crates.
 Consequences: A new fact needs a field in `Facts` and a line in `Facts::from_dump`. Behavior is
 unchanged: absent and null facts are `None` or `false` as the lookups read them before.
+
+## ADR-027: Waive 1 obligation
+Status: accepted (2026-12-17)
+Context: no recorded case exercises 1 obligation: `export:src/main/java/net/prominic/groovyls/GroovyLanguageServer.java#main`
+Decision: waived, because main is the whole server: the 90 recorded LSP sessions in rust/app-cases/lsp/sessions run it, and the Rust server replays them 90/90 (rust/app/tests/replay.rs); the registry cannot bind LSP session cases
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
