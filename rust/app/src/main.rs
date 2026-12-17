@@ -49,6 +49,7 @@ const UNITS: &[(&str, &[&str])] = &[
         "DEFINITION",
         &["textDocument/definition", "textDocument/typeDefinition"],
     ),
+    ("HOVER", &["textDocument/hover"]),
 ];
 
 fn unit_enabled(name: &str) -> bool {
@@ -270,7 +271,7 @@ mod tests {
         for m in [
             json!({"id": 1, "method": "initialize"}),
             json!({"method": "textDocument/didOpen"}),
-            json!({"id": 2, "method": "textDocument/hover"}),
+            json!({"id": 2, "method": "textDocument/completion"}),
             json!({"id": 3, "result": null}),
         ] {
             assert_eq!(route(&m), Route::Java);
@@ -282,6 +283,10 @@ mod tests {
         assert_eq!(
             route(&json!({"id": 5, "method": "textDocument/typeDefinition"})),
             Route::Rust("DEFINITION")
+        );
+        assert_eq!(
+            route(&json!({"id": 6, "method": "textDocument/hover"})),
+            Route::Rust("HOVER")
         );
     }
 }

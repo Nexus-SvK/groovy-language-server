@@ -8,6 +8,7 @@ pub mod diagnostics;
 pub mod facts;
 pub mod generate;
 pub mod java;
+pub mod statics;
 pub mod types;
 
 use std::collections::HashMap;
@@ -189,11 +190,31 @@ pub fn compile(sources: &[Source], cp: &ClassPath) -> Compiled {
 
 /// The oracle's JSON for a compiled unit (`oracle/ResolveDump.java`).
 pub fn dump(c: &Compiled) -> Value {
+    let indexed: Vec<Vec<index::Entry>> = c
+        .files
+        .iter()
+        .map(|f| f.module.as_ref().map(index::index).unwrap_or_default())
+        .collect();
+    // Groovy's shared nodes (EmptyStatement.INSTANCE, ...) have one entry in the visitor's
+    // lookup table for the whole unit: their parent is the one of their last visit, which may be
+    // in a later file.
+    let mut shared_parent: HashMap<usize, (usize, Option<&'static str>)> = HashMap::new();
+    for (fi, entries) in indexed.iter().enumerate() {
+        for e in entries.iter().filter(|e| e.key.0 <= index::NULL_CONSTANT) {
+            let kind = match e.parent {
+                index::Parent::None => None,
+                index::Parent::Index(i) => entries.get(i).map(|p| p.kind),
+                index::Parent::Synthetic(k) => Some(k),
+            };
+            shared_parent.insert(e.key.0, (fi, kind));
+        }
+    }
     let files: Vec<Value> = c
         .files
         .iter()
-        .map(|f| {
-            let entries = f.module.as_ref().map(index::index).unwrap_or_default();
+        .zip(indexed)
+        .enumerate()
+        .map(|(fi, (f, entries))| {
             // initial values by address, for `initialAddr` (navigation, not in the oracle)
             let mut first: HashMap<usize, usize> = HashMap::new();
             let mut seen: HashMap<Key, usize> = HashMap::new();
@@ -213,12 +234,16 @@ pub fn dump(c: &Compiled) -> Value {
                     n.insert("column".into(), json!(e.span.column));
                     n.insert("lastLine".into(), json!(e.span.last_line));
                     n.insert("lastColumn".into(), json!(e.span.last_column));
+                    let elsewhere = shared_parent
+                        .get(&e.key.0)
+                        .filter(|(last, _)| e.key.0 <= index::NULL_CONSTANT && *last != fi);
                     n.insert(
                         "parent".into(),
-                        match e.parent {
-                            index::Parent::None => json!(-1),
-                            index::Parent::Index(i) => json!(i),
-                            index::Parent::Synthetic(k) => json!(format!("synthetic {k}")),
+                        match (elsewhere, e.parent) {
+                            (Some((_, None)), _) | (None, index::Parent::None) => json!(-1),
+                            (Some((_, Some(k))), _) => json!(format!("synthetic {k}")),
+                            (None, index::Parent::Index(i)) => json!(i),
+                            (None, index::Parent::Synthetic(k)) => json!(format!("synthetic {k}")),
                         },
                     );
                     if let Some(name) = e.name {

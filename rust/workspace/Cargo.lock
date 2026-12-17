@@ -180,6 +180,7 @@ version = "0.1.0"
 dependencies = [
  "groovyls-classpath",
  "groovyls-resolve",
+ "regex",
  "serde_json",
 ]
 

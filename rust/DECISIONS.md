@@ -256,3 +256,23 @@ file resolves to its backing field, so the answer has the superclass's range and
 file's URI. Classes outside the workspace come from the class reader (unit 3); a name the
 resolver did not find is a member-less class whose superclass is Object, as Groovy's
 `ClassHelper.make` builds it. Hover, references and rename (units 8 and 9) reuse the same lookup.
+
+## ADR-021: Resolver gaps that navigation finds are fixed in the resolver, against the oracle
+Status: accepted (2026-12-17)
+Context: Hover at every position showed Java answering `null` on calls the mirror resolved. The
+resolver (unit 4) had not ported StaticImportVisitor's rewrite of implicit-`this` calls into
+`StaticMethodCallExpression` (to a static import, or a static method of the class or a
+superclass that no instance method takes), so the node shapes differed from Java's. Definition
+(unit 7) read the same wrong shapes, though no recording had reached them. The oracle corpus is
+built from the recorded sessions, so new sessions also give new resolver cases.
+Decision: A difference navigation reveals in the AST is fixed in `groovyls-resolve` and checked
+by regenerating the corpus (`oracle/corpus.py`) and the oracle (`oracle/build.sh`), not worked
+around in navigation. `rust/resolve/src/statics.rs` ports the rewrite. The forms that rewrite to
+other shapes (a static field or property called as a closure, accessor imports, a call in the
+arguments of `this(...)`/`super(...)` where that decides, calls in traits) are marked
+`unmodelled`, and navigation leaves any file holding one to Java. The oracle now runs in
+`rust/resolve/target/` rather than tmpfs, which lists folders newest first, so disk files come in
+the order the corpus's file system gives, as `Files.walk` sees them.
+Consequences: 99/99 corpus cases match the oracle, incl. the new sessions. Not ported yet, and not
+reached by any session: StaticImportVisitor's rewrite of a variable bound to a static import into
+a property expression (research/groovy-resolution.md 2.5, first point).

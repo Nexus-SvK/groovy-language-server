@@ -30,6 +30,7 @@ Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.
 | [018](DECISIONS.md#adr-018-syntax-errors-come-from-a-port-of-groovys-own-grammar) | Syntax errors come from a port of Groovy's own grammar |
 | [019](DECISIONS.md#adr-019-ported-units-answer-through-a-mirror-of-the-servers-state-java-still-sees-every-message) | Ported units answer through a mirror of the server's state |
 | [020](DECISIONS.md#adr-020-navigation-answers-only-from-files-java-linked-and-from-facts-held-to-the-sessions) | Navigation answers only from files Java linked, and from facts held to the sessions |
+| [021](DECISIONS.md#adr-021-resolver-gaps-that-navigation-finds-are-fixed-in-the-resolver-against-the-oracle) | Resolver gaps that navigation finds are fixed in the resolver, against the oracle |
 
 ## Units
 
@@ -45,7 +46,7 @@ Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
 | 5 | Diagnostics (syntax and resolution errors) | 2, 4 | done 2026-12-17: syntax errors come from a port of Groovy's own grammar and ANTLR runtime (rust/grammar, ADR-018, milestones 5a-5f below) and resolution errors are exact (87/87); all broken files match the Java server except b0055 (ResolveVisitor's abstract-interface instantiation, a resolution check not ported) |
 | 6 | documentSymbol, workspace symbol | 2 | done 2026-12-17: rust/workspace mirrors the server's state (ADR-019) and answers both methods; 44/44 recorded answers match offline (rust/workspace/tests/sessions.rs) and through the front door: 72/72 replay, fallback rate 92% (518 of 562 messages; was 100%). Six new sessions `Manual.symbols.*` (kinds, script, broken_order, disk, range_edit, config) |
 | 7 | definition, typeDefinition | 4 | done 2026-12-17: rust/workspace/src/nav.rs ports DefinitionProvider, TypeDefinitionProvider, getNodeAtLineAndColumn (TimSort's binary insertion sort, ClassNode equality by name) and GroovyASTUtils (getDefinition, getTypeOfNode, overload scoring, getMethods/getField up the superclass chain into class-path classes) over the node index (ADR-020). 4000 of 4008 recorded answers match offline; 8 left to Java on purpose (a parameter default value's type). Front door: 77/77 replay; Java answers 513 of 4557 client messages (11%), 475 of 562 on the sessions before this unit (was 518). Five new sessions `Manual.definition.*` (members, cross_file, script, shapes, every_position: both methods at every position of three files). A deliberately wrong port (backing field URI) fails replay |
-| 8 | hover | 4 | open |
+| 8 | hover | 4 | done 2026-12-17: nav.rs ports HoverProvider, GroovyNodeToStringUtils and GroovydocUtils (Java's regexes with ASCII classes) on unit 7's lookup, which now keeps what hover prints of class-path members and classes (primitives and JVM-named arrays as Class-backed nodes). Hover at every position surfaced a resolver gap, fixed in rust/resolve/src/statics.rs (ADR-021): 99/99 oracle cases. 3772/3772 recorded hovers and 4008/4008 definitions match offline, none left to Java (literal parameter defaults are now typed). Front door: 79/79 replay; Java answers 488 of 8312 client messages (6%), 442 of 562 on the sessions before unit 7. New sessions `Manual.hover.every_position` (five files) and `Manual.hover.cross_file`. A deliberately wrong port fails replay |
 | 9 | references, rename | 4 | open |
 | 10 | signatureHelp | 4 | open |
 | 11 | completion | 3, 4 | open |
@@ -124,8 +125,8 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   (`rust/app-cases/lsp/sessions/GroovyServices*.client.jsonl`); src/ is not changed.
 - `rust/recorder/sessions.py` writes the hand-made sessions (`Manual.*`): idiomatic Groovy
   (closures, GStrings, default parameters, scripts), hover, references, rename, document and
-  workspace symbols, definition and type definition (at every word, and at every position of
-  three files), several files, didChange/didClose, syntax and unresolved-class errors, emoji
+  workspace symbols, definition, type definition and hover (at every word, and at every position
+  of several files), several files, didChange/didClose, syntax and unresolved-class errors, emoji
   and CRLF positions, positions outside the document, files on disk, a classpath jar via
   didChangeConfiguration, unknown methods. A `<name>.files/` folder next to a session is copied
   into the workspace; `{rootpath}` is the workspace as a plain path.
@@ -148,7 +149,7 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   LSP server on stdio (ADR-002). It relays frames byte for byte and gives every client message to
   the state mirror (`rust/workspace`); `UNITS` in `rust/app/src/main.rs` is where a ported unit
   claims its methods, whose Rust answers replace Java's responses (ADR-019). Kill switch:
-  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`.
+  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`, `RUST_ANYTHING_UNIT_HOVER=original`.
 - Replay it, with its fallback journal for the fallback rate:
 
   ```sh

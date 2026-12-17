@@ -1,6 +1,7 @@
 //! Every answer of a ported method in the recorded sessions (rust/app-cases/lsp/sessions,
 //! recorded from the Java server on JDK 21) must come out of `Services` fed the same client
-//! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition.
+//! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition,
+//! unit 8's hover.
 //! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
 //! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
@@ -13,18 +14,7 @@ use serde_json::{Value, json};
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
 /// Requests answered by Java on purpose (session, request ids), with why.
-const FALLBACK: &[(&str, std::ops::RangeInclusive<i64>, &str)] = &[
-    (
-        "Manual.definition.members",
-        246..=247,
-        "`q.foo()`: q's type comes from its default value, which the index does not hold",
-    ),
-    (
-        "Manual.definition.every_position",
-        1784..=1789,
-        "`q.foo()`: q's type comes from its default value, which the index does not hold",
-    ),
-];
+const FALLBACK: &[(&str, std::ops::RangeInclusive<i64>, &str)] = &[];
 
 fn read_jsonl(p: &Path) -> Vec<Value> {
     fs::read_to_string(p)
@@ -88,6 +78,11 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
         &["textDocument/documentSymbol", "workspace/symbol"],
         "symbol",
     )
+}
+
+#[test]
+fn hovers_match_the_recorded_sessions() -> Result<(), String> {
+    compare(&["textDocument/hover"], "hover")
 }
 
 #[test]
@@ -193,6 +188,9 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
                 failures.push(format!("{name} #{id}:\n  java {expected}\n  rust {mine}"));
             }
         }
+    }
+    for f in &failures {
+        eprintln!("{f}");
     }
     if failures.is_empty() {
         eprintln!(

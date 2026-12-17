@@ -66,6 +66,9 @@ fn param_target(p: &Parameter) -> Value {
     let mut t = target(p.span, None);
     if let Value::Object(m) = &mut t {
         m.insert("accessedHasDefault".into(), json!(p.default.is_some()));
+        if let Some(t) = p.default.as_ref().and_then(literal_type) {
+            m.insert("accessedDefaultType".into(), json!(t));
+        }
     }
     t
 }
@@ -98,6 +101,12 @@ struct Walker<'u, 'a> {
     anon_scopes: HashMap<String, Vec<Scope>>,
     /// Generic type parameters in scope (class, then method): name and first bound.
     placeholders: Vec<(String, Option<String>)>,
+    /// StaticImportVisitor's state: the module's static imports, inside a closure, inside a
+    /// static method, inside the arguments of `new Object(...)` (maybe `this(...)`).
+    imports: crate::statics::Imports,
+    in_closure: bool,
+    static_method: bool,
+    maybe_special: bool,
 }
 
 fn key<T>(node: &T, kind: &'static str) -> Key {
@@ -134,6 +143,10 @@ pub fn facts(
         late: false,
         anon_scopes: HashMap::new(),
         placeholders: vec![],
+        imports: crate::statics::Imports::of(m),
+        in_closure: false,
+        static_method: false,
+        maybe_special: false,
     };
     for i in m.imports.iter() {
         w.import(i, false);
@@ -271,18 +284,16 @@ impl Walker<'_, '_> {
                 .collect();
             (
                 class_modifiers(&src.meta),
-                self.unit.super_of(src).name,
+                Some(self.unit.super_of(src).name),
                 interfaces.join(","),
             )
         } else if let Some(ext) = self.resolved.then(|| self.unit.external(&t.name)).flatten() {
             let interfaces: Vec<String> = ext.interfaces.iter().map(|i| i.name.clone()).collect();
-            let sup = ext
-                .super_class
-                .as_ref()
-                .map_or(OBJECT.to_owned(), |s| s.name.clone());
+            // java.lang.Object (and interfaces read by reflection) have no superclass
+            let sup = ext.super_class.as_ref().map(|s| s.name.clone());
             (ext.modifiers, sup, interfaces.join(","))
         } else {
-            (ACC_PUBLIC, OBJECT.to_owned(), String::new())
+            (ACC_PUBLIC, Some(OBJECT.to_owned()), String::new())
         };
         json!({"resolved": t.name, "isResolved": t.is_resolved, "modifiers": modifiers, "super": sup, "interfaces": interfaces})
     }
@@ -294,6 +305,12 @@ impl Walker<'_, '_> {
             self.scopes = scopes.clone();
         }
         let saved = (self.class.replace(c.name.clone()), self.is_script);
+        // StaticImportVisitor visits each class with a fresh state
+        let saved_visitor = (
+            std::mem::take(&mut self.in_closure),
+            std::mem::take(&mut self.static_method),
+            std::mem::take(&mut self.maybe_special),
+        );
         let saved_placeholders =
             std::mem::replace(&mut self.placeholders, c.meta.type_params.clone());
         self.is_script = c.is_script;
@@ -341,11 +358,26 @@ impl Walker<'_, '_> {
                 modifiers &= !ACC_FINAL;
             }
         }
+        // AstBuilder's class declarations; script, anonymous and enum constant classes are not
+        let anonymous = c
+            .name
+            .rsplit('$')
+            .next()
+            .is_some_and(|l| !l.is_empty() && l.chars().all(|ch| ch.is_ascii_digit()))
+            && c.name.contains('$');
+        let declared = !c.is_script && c.kind != ClassKind::EnumConstant && !anonymous;
+        let visibility = c
+            .meta
+            .modifiers
+            .iter()
+            .any(|m| matches!(m.as_str(), "public" | "private" | "protected"));
         self.doc(key(&*c, kind), &c.meta.clone());
         self.put(
             key(&*c, kind),
             json!({"resolved": c.name, "isResolved": false, "modifiers": modifiers,
-                   "super": sup.name, "interfaces": names.join(",")}),
+                   "super": sup.name, "interfaces": names.join(","),
+                   // declared without a visibility keyword (navigation, not in the oracle)
+                   "syntheticPublic": declared && !visibility}),
         );
         // A supertype reference that resolves takes the resolved name.
         if let Some(s) = c.super_class.as_mut() {
@@ -466,6 +498,7 @@ impl Walker<'_, '_> {
         self.placeholders = saved_placeholders;
         self.class = saved.0;
         self.is_script = saved.1;
+        (self.in_closure, self.static_method, self.maybe_special) = saved_visitor;
     }
 
     fn param(&mut self, p: &Parameter) -> Var {
@@ -510,7 +543,8 @@ impl Walker<'_, '_> {
         self.put(
             pkey,
             json!({"paramType": t.name, "originType": t.name, "dynamic": typed.is_none(),
-                   "hasDefault": p.default.is_some()}),
+                   "hasDefault": p.default.is_some(),
+                   "defaultType": p.default.as_ref().and_then(literal_type)}),
         );
         Var {
             name: p.name.clone(),
@@ -575,6 +609,7 @@ impl Walker<'_, '_> {
             self.expr(v);
         }
         let saved_late = std::mem::replace(&mut self.late, m.late);
+        let saved_static = std::mem::replace(&mut self.static_method, mods & ACC_STATIC != 0);
         self.scopes.push(Scope::default());
         let vars: Vec<Var> = m.params.iter().map(|p| self.param(p)).collect();
         if let Some(s) = self.scopes.last_mut() {
@@ -585,6 +620,7 @@ impl Walker<'_, '_> {
         }
         self.scopes.pop();
         self.late = saved_late;
+        self.static_method = saved_static;
         self.placeholders.truncate(placeholders_before);
     }
 
@@ -759,6 +795,8 @@ impl Walker<'_, '_> {
             self.rewrite(e);
         }
         let span = e.span;
+        let mut to_static: Option<String> = None;
+        let mut unmodelled = false;
         let ty: String = match &mut e.kind {
             Shared(_) | Empty => return OBJECT.into(),
             Constant { value } => constant_type(value, span),
@@ -788,7 +826,11 @@ impl Walker<'_, '_> {
                 type_name,
                 arguments,
             } => {
+                // `this(...)` and `super(...)` are `new Object(...)` in the AST
+                let special = type_name == OBJECT;
+                let saved_special = std::mem::replace(&mut self.maybe_special, special);
                 self.expr(arguments);
+                self.maybe_special = saved_special;
                 // `new T() { ... }`: the anonymous class's code sees the scopes here.
                 let anonymous = type_name
                     .rsplit('$')
@@ -827,6 +869,22 @@ impl Walker<'_, '_> {
                 self.expr(object);
                 self.expr(method);
                 self.expr(arguments);
+                let implicit_this = matches!(&object.kind, Variable { name } if name == "this")
+                    && object.span.last_line == -1;
+                if self.resolved && !self.late && implicit_this {
+                    let name = match &method.kind {
+                        Constant { value } => value.strip_prefix("String:").map(str::to_owned),
+                        _ => None,
+                    };
+                    // a computed name (a GString) is never rewritten
+                    if let Some(name) = name {
+                        match self.static_import_outcome(&name, arguments) {
+                            crate::statics::Outcome::Static => to_static = Some(name),
+                            crate::statics::Outcome::Unmodelled => unmodelled = true,
+                            crate::statics::Outcome::Keep => {}
+                        }
+                    }
+                }
                 OBJECT.into()
             }
             StaticMethodCall { arguments, .. } => {
@@ -963,7 +1021,9 @@ impl Walker<'_, '_> {
                         });
                     }
                 }
+                let saved_closure = std::mem::replace(&mut self.in_closure, true);
                 self.statement(body);
+                self.in_closure = saved_closure;
                 self.scopes.pop();
                 "groovy.lang.Closure".into()
             }
@@ -1017,9 +1077,64 @@ impl Walker<'_, '_> {
                 return OBJECT.into();
             }
         };
+        if let Some(method) = to_static
+            && let MethodCall { arguments, .. } = std::mem::replace(&mut e.kind, Empty)
+        {
+            e.kind = StaticMethodCall { arguments, method };
+        }
         let kind = e.groovy_class();
         self.put((addr, kind), json!({"type": ty}));
+        if unmodelled {
+            // a StaticImportVisitor rewrite the port does not make (navigation, not in the oracle)
+            self.put((addr, kind), json!({"unmodelled": true}));
+        }
         ty
+    }
+
+    /// What StaticImportVisitor does with the implicit-`this` call `name(arguments)`.
+    fn static_import_outcome(&self, name: &str, arguments: &Expr) -> crate::statics::Outcome {
+        let Some(class) = self.class.clone() else {
+            return crate::statics::Outcome::Keep;
+        };
+        let list: Vec<&Expr> = match &arguments.kind {
+            ExprKind::ArgumentList(l) | ExprKind::Tuple(l) => l.iter().collect(),
+            _ => vec![arguments],
+        };
+        let args = list
+            .iter()
+            .map(|a| {
+                let (addr, kind) = match &a.kind {
+                    ExprKind::Shared(inner) => {
+                        (std::rc::Rc::as_ptr(inner) as usize, inner.groovy_class())
+                    }
+                    _ => (std::ptr::from_ref(*a) as usize, a.groovy_class()),
+                };
+                let ty = self
+                    .facts
+                    .get(&(addr, kind))
+                    .and_then(|f| f.get("type"))
+                    .and_then(Value::as_str)
+                    .unwrap_or(OBJECT)
+                    .to_owned();
+                (ty, matches!(a.kind, ExprKind::Spread(_)))
+            })
+            .collect();
+        let statics = crate::statics::Statics {
+            unit: self.unit,
+            module: self.module,
+        };
+        statics.decide(
+            &crate::statics::Call {
+                class: &class,
+                name,
+                args,
+                constant_name: true,
+                static_method: self.static_method,
+                maybe_special: self.maybe_special,
+                in_closure: self.in_closure,
+            },
+            &self.imports,
+        )
     }
 
     /// A node Groovy uses in several places (enum helpers' `ordinal`): its facts are those of a
@@ -1231,6 +1346,20 @@ impl Walker<'_, '_> {
             });
         }
     }
+}
+
+/// `getType()` of a default value that is a literal (navigation, not in the oracle); `None` for
+/// the others, whose type needs the providers' inference.
+fn literal_type(e: &Expr) -> Option<String> {
+    Some(match &e.kind {
+        ExprKind::Constant { value } => constant_type(value, e.span),
+        ExprKind::NullConstant => OBJECT.into(),
+        ExprKind::List(_) => "java.util.List".into(),
+        ExprKind::Map(_) => "java.util.Map".into(),
+        ExprKind::GString { .. } => "groovy.lang.GString".into(),
+        ExprKind::Closure { .. } => "groovy.lang.Closure".into(),
+        _ => return None,
+    })
 }
 
 fn constant_type(value: &str, span: Span) -> String {

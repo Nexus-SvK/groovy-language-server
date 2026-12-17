@@ -13,9 +13,8 @@ fn files_under(dir: &Path, base: &Path, out: &mut Vec<String>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
-    let mut entries: Vec<_> = entries.filter_map(Result::ok).collect();
-    entries.sort_by_key(|e| e.file_name());
-    for e in entries {
+    // in the folder's own order, as Files.walk lists it
+    for e in entries.filter_map(Result::ok) {
         let p = e.path();
         if p.is_dir() {
             files_under(&p, base, out);

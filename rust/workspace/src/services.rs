@@ -112,6 +112,9 @@ impl Services {
                 if m == "textDocument/definition" || m == "textDocument/typeDefinition" {
                     return self.definition(m == "textDocument/typeDefinition", doc_uri, params);
                 }
+                if m == "textDocument/hover" {
+                    return self.hover(doc_uri, params);
+                }
             }
             _ => {}
         }
@@ -120,9 +123,32 @@ impl Services {
 
     /// `DefinitionProvider` / `TypeDefinitionProvider`.
     fn definition(&self, type_definition: bool, doc_uri: &str, params: &Value) -> Option<Value> {
-        let Some(visitor) = self.visitor.as_ref() else {
+        if self.visitor.is_none() {
             return Some(Value::Array(vec![]));
-        };
+        }
+        self.navigate(doc_uri, params, |nav, line, character| {
+            nav.definition(type_definition, doc_uri, line, character)
+        })
+    }
+
+    /// `HoverProvider`.
+    fn hover(&self, doc_uri: &str, params: &Value) -> Option<Value> {
+        if self.visitor.is_none() {
+            return Some(Value::Null);
+        }
+        self.navigate(doc_uri, params, |nav, line, character| {
+            nav.hover(line, character)
+        })
+    }
+
+    /// Runs a navigation request; `None` leaves the answer to Java.
+    fn navigate(
+        &self,
+        doc_uri: &str,
+        params: &Value,
+        ask: impl Fn(&Nav, i64, i64) -> Result<Value, crate::nav::Fallback>,
+    ) -> Option<Value> {
+        let visitor = self.visitor.as_ref()?;
         let (_, cp) = self.cp.as_ref()?;
         let line = params["position"]["line"].as_i64()?;
         let character = params["position"]["character"].as_i64()?;
@@ -133,14 +159,11 @@ impl Services {
             .map(|u| u.added.clone())
             .unwrap_or_default();
         let nav = Nav::new(visitor, &types, &added, &uri::key(doc_uri));
-        match nav.definition(type_definition, doc_uri, line, character) {
+        match ask(&nav, line, character) {
             Ok(v) => Some(v),
             Err(f) => {
                 if std::env::var_os("GROOVYLS_NAV_DEBUG").is_some() {
-                    eprintln!(
-                        "definition {line}:{character} left to Java at nav.rs:{}",
-                        f.0
-                    );
+                    eprintln!("{line}:{character} left to Java at nav.rs:{}", f.0);
                 }
                 None
             }

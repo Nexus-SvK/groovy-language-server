@@ -108,6 +108,22 @@ pub struct SourceClass {
     /// Fields (with backing fields of properties): name, written type, position, in order.
     pub fields: Vec<(String, Option<String>, groovyls_syntax::ast::Span)>,
     pub properties: Vec<String>,
+    /// Methods as StaticImportVisitor sees them (before CANONICALIZATION adds more).
+    pub methods: Vec<SourceMethod>,
+    /// Properties: name, static, final, written type.
+    pub property_details: Vec<(String, bool, bool, Option<String>)>,
+    /// Names of the static fields (backing fields of static properties included).
+    pub static_fields: Vec<String>,
+}
+
+/// A method of a source class: written parameter types (`None` for `def`) and defaults.
+#[derive(Debug, Clone)]
+pub struct SourceMethod {
+    pub name: String,
+    pub is_static: bool,
+    /// Declared in an interface, with a body and not static (`isDefault()`).
+    pub is_default: bool,
+    pub params: Vec<(Option<String>, bool)>,
 }
 
 /// A module's imports and package, for lookups from inside it.
@@ -194,6 +210,57 @@ impl<'a> Unit<'a> {
                     interfaces_written: c.interfaces.iter().map(|i| i.name.clone()).collect(),
                     fields,
                     properties: c.properties.iter().map(|p| p.name.clone()).collect(),
+                    methods: c
+                        .methods
+                        .iter()
+                        .filter(|m| !m.is_constructor && !m.late)
+                        .map(|m| {
+                            let flags = m.meta.flags.unwrap_or(0);
+                            let is_static = m.meta.has("static") || flags & 0x0008 != 0;
+                            let interface = c.meta.keyword.as_deref() == Some("interface");
+                            SourceMethod {
+                                name: m.name.clone(),
+                                is_static,
+                                is_default: interface && m.body.is_some() && !is_static,
+                                params: m
+                                    .params
+                                    .iter()
+                                    .map(|p| {
+                                        let written = p.meta.type_name.clone().or_else(|| {
+                                            (!p.type_name.is_empty()
+                                                && p.type_name != "java.lang.Object")
+                                                .then(|| p.type_name.clone())
+                                        });
+                                        (written.filter(|t| t != "def"), p.default.is_some())
+                                    })
+                                    .collect(),
+                            }
+                        })
+                        .collect(),
+                    property_details: c
+                        .properties
+                        .iter()
+                        .map(|p| {
+                            (
+                                p.name.clone(),
+                                p.meta.has("static"),
+                                p.meta.has("final"),
+                                p.meta.type_name.clone(),
+                            )
+                        })
+                        .collect(),
+                    static_fields: c
+                        .fields
+                        .iter()
+                        .filter(|f| f.meta.has("static"))
+                        .map(|f| f.name.clone())
+                        .chain(
+                            c.properties
+                                .iter()
+                                .filter(|p| p.meta.has("static"))
+                                .map(|p| p.name.clone()),
+                        )
+                        .collect(),
                 },
             );
         }
