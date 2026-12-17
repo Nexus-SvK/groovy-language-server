@@ -21,7 +21,8 @@ use serde_json::{Value, json};
 use crate::javamap::JavaMap;
 use crate::visitor::{FileNodes, Node, Visitor};
 
-/// The Java server answers; the line of `nav.rs` that gave up, for debugging.
+/// No answer: where the Java server throws, or a case the mirror does not model (the server then
+/// replies with an internal error, ADR-025); the line of `nav.rs` that gave up, for debugging.
 #[derive(Debug)]
 pub struct Fallback(pub u32);
 
@@ -128,6 +129,9 @@ pub struct Linked {
     pub stale: HashSet<String>,
     /// Their top-level class names: Java links those class nodes, which the index does not hold.
     pub classes: HashSet<String>,
+    /// Their nodes from the latest compile: the class nodes Java links, with no entry in the
+    /// lookup table (no URI, no parent).
+    pub files: Vec<FileNodes>,
 }
 
 impl<'a> Nav<'a> {
@@ -335,6 +339,15 @@ impl<'a> Nav<'a> {
         if component_of(name).is_some() {
             return Ok(class_text(name, ACC_PUBLIC, false, Some(OBJECT)));
         }
+        // a class Java links but does not index: a reference to it shows its facts
+        if let Some(c) = self.workspace_class(name)? {
+            return Ok(class_text(
+                name,
+                self.node(c).modifiers,
+                false,
+                self.fact(c, "super"),
+            ));
+        }
         Ok(match self.types.external(name) {
             Some(f) => class_text(
                 &f.name,
@@ -490,10 +503,8 @@ impl<'a> Nav<'a> {
     /// `getClassNodes()`: every class the visitor indexed with the module as its parent.
     fn class_nodes(&self) -> R<Vec<At>> {
         let mut out = Vec::new();
+        // a file indexed without an AST holds no class node here, as in Java
         for (file, f) in self.v.files.iter().enumerate() {
-            if self.linked.stale.contains(&f.key) {
-                return Err(Fallback(line!()));
-            }
             for (idx, n) in f.nodes.iter().enumerate() {
                 let at = At { file, idx };
                 if is_class(&n.kind)
@@ -546,11 +557,7 @@ impl<'a> Nav<'a> {
     }
 
     /// A class's fields and methods, whether it is an interface, its interfaces and superclass.
-    #[allow(clippy::type_complexity)]
-    fn members_of(
-        &self,
-        name: &str,
-    ) -> R<(Vec<Member>, Vec<Member>, bool, Vec<String>, Option<String>)> {
+    fn members_of(&self, name: &str) -> R<ClassMembers> {
         if is_primitive(name) {
             return Ok((vec![], vec![], false, vec![], None));
         }
@@ -621,7 +628,7 @@ impl<'a> Nav<'a> {
         let refs = self.references_of(offset)?;
         // Groovy's ImportNode.hashCode() returns 0 the first time it is asked: the visitor's
         // lookup table never finds an import again, so its URI is null and
-        // `astNodeToLocation` throws. Java answers with that error.
+        // `astNodeToLocation` throws: the request fails with an internal error, as in Java.
         if refs
             .iter()
             .any(|at| self.kind(*at) == "ImportNode" && self.node(*at).line != -1)
@@ -757,7 +764,7 @@ impl<'a> Nav<'a> {
                     .borrow()
                     .iter()
                     .copied()
-                    .filter(|t| *t != file && self.v.files[*t].added > f.added)
+                    .filter(|t| *t != file && self.version(*t) > f.added)
                     .collect();
                 if !stale.is_empty() {
                     match &other {
@@ -841,6 +848,9 @@ impl<'a> Nav<'a> {
                 let n = self.node(at);
                 if n.line == -1 || n.column == -1 {
                     None
+                } else if self.unindexed(at) {
+                    // `getURI` is null: the request's URI
+                    Some(location(request_uri, n))
                 } else {
                     Some(location(&self.file(at).uri, n))
                 }
@@ -866,12 +876,30 @@ impl<'a> Nav<'a> {
         Ok(Value::Array(location.into_iter().collect()))
     }
 
+    /// A file of the visitor, or past them one of `linked.files` (compiled, not indexed).
     fn file(&self, at: At) -> &FileNodes {
-        &self.v.files[at.file]
+        match self.v.files.get(at.file) {
+            Some(f) => f,
+            None => &self.linked.files[at.file - self.v.files.len()],
+        }
     }
 
     fn node(&self, at: At) -> &Node {
-        &self.v.files[at.file].nodes[at.idx]
+        &self.file(at).nodes[at.idx]
+    }
+
+    /// When a file's nodes were compiled: a visitor file's `added`, an unindexed file's the
+    /// latest compile.
+    fn version(&self, file: usize) -> u64 {
+        match self.v.files.get(file) {
+            Some(f) => f.added,
+            None => self.added.values().copied().max().unwrap_or(0),
+        }
+    }
+
+    /// Whether the node has no entry in the visitor's lookup table.
+    fn unindexed(&self, at: At) -> bool {
+        at.file >= self.v.files.len()
     }
 
     fn kind(&self, at: At) -> &str {
@@ -891,13 +919,22 @@ impl<'a> Nav<'a> {
         let request = self.request.ok_or(Fallback(line!()))?;
         let added = |f: usize| self.v.files[f].added;
         for &f in self.touched.borrow().iter() {
+            let at = At { file: f, idx: 0 };
             // a rewrite the resolver does not make: the file's shape may differ from Java's
-            if self.v.files[f]
+            if self
+                .file(at)
                 .nodes
                 .iter()
                 .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
             {
                 return Err(Fallback(line!()));
+            }
+            if self.unindexed(at) {
+                // parsed again in the latest compile: linked only by files compiled then
+                if self.version(f) > added(request) {
+                    return Err(Fallback(line!()));
+                }
+                continue;
             }
             let current = self.added.get(&self.v.files[f].key);
             if current != Some(&added(f)) || (f != request && added(f) > added(request)) {
@@ -908,6 +945,9 @@ impl<'a> Nav<'a> {
     }
 
     fn parent(&self, at: At) -> Option<At> {
+        if self.unindexed(at) {
+            return None;
+        }
         match self.node(at).parent {
             Some(Ok(idx)) => Some(At { file: at.file, idx }),
             _ => None,
@@ -1113,7 +1153,8 @@ impl<'a> Nav<'a> {
 
     /// `tryToResolveOriginalClassNode`: the workspace class of that name.
     fn original_class(&self, name: &str, strict: bool) -> R<Option<Def>> {
-        match self.workspace_class(name)? {
+        // getClassNodes(): the visitor's classes only
+        match self.workspace_class(name)?.filter(|c| !self.unindexed(*c)) {
             Some(c) => Ok(Some(Def::Node(c))),
             None if strict => Ok(None),
             None => Ok(Some(Def::Unplaced(Unplaced::Class {
@@ -1148,13 +1189,23 @@ impl<'a> Nav<'a> {
             .unwrap_or_default();
         match found.as_slice() {
             [] if self.linked.classes.contains(name) => {
-                // compiled, but not in the index: Java reads the compiled class node
+                // compiled, but not in the index: the class node Java links
+                let n = self.v.files.len();
+                for (i, f) in self.linked.files.iter().enumerate() {
+                    for (idx, node) in f.nodes.iter().enumerate() {
+                        let top = matches!(node.parent, Some(Ok(p)) if f.nodes.get(p).is_some_and(|x| x.kind == "ModuleNode"));
+                        if top
+                            && is_class(&node.kind)
+                            && self.class_name(At { file: n + i, idx }) == name
+                        {
+                            self.touch(n + i);
+                            return Ok(Some(At { file: n + i, idx }));
+                        }
+                    }
+                }
                 Err(Fallback(line!()))
             }
             [] => Ok(None),
-            [one] if self.linked.stale.contains(&self.v.files[one.file].key) => {
-                Err(Fallback(line!()))
-            }
             [one] => {
                 self.touch(one.file);
                 Ok(Some(*one))
@@ -1438,6 +1489,16 @@ impl<'a> Nav<'a> {
 
     /// `getMethodFromCallExpression(call, ast, argIndex)`: the best scored overload.
     fn best_overload(&self, call: At, arg_index: i64) -> R<Option<Candidate>> {
+        // arguments that are not an argument list (named arguments) give null whatever the
+        // overloads are: decide that before reading any class
+        let own_arguments = match self.kind(call) {
+            "MethodCallExpression" => self.child(call, 2),
+            "ConstructorCallExpression" => self.child(call, 0),
+            _ => None,
+        };
+        if own_arguments.is_some_and(|a| self.kind(a) != "ArgumentListExpression") {
+            return Ok(None);
+        }
         let (candidates, arguments) = self.overloads(call)?;
         if candidates.is_empty() {
             return Ok(None);
@@ -1879,6 +1940,9 @@ struct Completion<'n, 'a> {
     items: Vec<Value>,
     incomplete: bool,
 }
+
+/// A class's fields, methods, whether it is an interface, its interfaces and its superclass.
+type ClassMembers = (Vec<Member>, Vec<Member>, bool, Vec<String>, Option<String>);
 
 /// A member as completion lists it.
 struct Member {
@@ -2442,7 +2506,7 @@ fn external_param_texts(m: &groovyls_classpath::groovy::MethodFacts) -> Vec<Stri
 /// The files Groovy parsed again after the visitor indexed them without an AST.
 pub fn linked(v: &Visitor, compiled: &[(String, String, Vec<Value>)]) -> Linked {
     let mut out = Linked::default();
-    for (key, _, nodes) in compiled {
+    for (key, uri, nodes) in compiled {
         // Groovy parses a kept source again only when it has no AST: the visitor indexed nothing
         // for it, and the latest compile has its nodes. Kept modules with an AST stay as indexed.
         let indexed_nothing = v.get(key).is_none_or(|f| f.nodes.is_empty());
@@ -2450,6 +2514,9 @@ pub fn linked(v: &Visitor, compiled: &[(String, String, Vec<Value>)]) -> Linked 
             continue;
         }
         out.stale.insert(key.clone());
+        let mut unindexed = Visitor::default();
+        unindexed.put(key.clone(), uri.clone(), nodes, 0);
+        out.files.extend(unindexed.files);
         for n in nodes {
             let top = n["parent"]
                 .as_u64()

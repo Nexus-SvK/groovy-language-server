@@ -2,9 +2,8 @@
 
 use std::io::{self, BufRead};
 
-/// One framed message: its exact bytes (headers included), for forwarding unchanged, and its body.
+/// One framed message's body.
 pub struct Frame {
-    pub raw: Vec<u8>,
     pub body: Vec<u8>,
 }
 
@@ -46,8 +45,7 @@ pub fn read(r: &mut impl BufRead) -> io::Result<Option<Frame>> {
     })?;
     let mut body = vec![0; len];
     r.read_exact(&mut body)?;
-    raw.extend_from_slice(&body);
-    Ok(Some(Frame { raw, body }))
+    Ok(Some(Frame { body }))
 }
 
 #[cfg(test)]
@@ -61,10 +59,10 @@ mod tests {
         let mut r = io::Cursor::new(input);
         let a = read(&mut r)?.ok_or_else(|| io::Error::other("first frame missing"))?;
         assert_eq!(a.body, b"{}");
-        assert_eq!(a.raw, b"Content-Length: 2\r\n\r\n{}");
+        assert_eq!(a.body, b"{}");
         let b = read(&mut r)?.ok_or_else(|| io::Error::other("second frame missing"))?;
         assert_eq!(b.body, b"null");
-        assert_eq!(b.raw, b"Content-Type: x\r\ncontent-length: 4\r\n\r\nnull");
+        assert_eq!(b.body, b"null");
         assert!(read(&mut r)?.is_none());
         Ok(())
     }

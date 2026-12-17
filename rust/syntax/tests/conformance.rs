@@ -7,7 +7,11 @@ use std::fs;
 use std::path::Path;
 
 /// Not matching yet, with what is missing (see rust/MAP.md, unit 2).
-const PENDING: &[(&str, &str)] = &[];
+const PENDING: &[(&str, &str)] = &[(
+    "h_trailing_dot_new.groovy",
+    "`x.` with `new Object()` on the next line: Groovy reads a qualified creation, the lowering \
+     two statements (ADR-023; the module is marked `trailing_dot`)",
+)];
 
 #[test]
 fn corpus_matches_the_groovy_oracle() -> Result<(), String> {

@@ -34,6 +34,7 @@ Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.
 | [022](DECISIONS.md#adr-022-references-follow-javas-object-identity-groovys-equals-quirks-included) | References follow Java's object identity, Groovy's equals quirks included |
 | [023](DECISIONS.md#adr-023-the-mirror-replays-the-placeholder-edits-files-whose-ast-may-differ-go-to-java) | The mirror replays the placeholder edits; files whose AST may differ go to Java |
 | [024](DECISIONS.md#adr-024-completion-follows-groovys-member-lists-and-javas-name-quirks) | Completion follows Groovy's member lists and Java's name quirks |
+| [025](DECISIONS.md#adr-025-the-rust-server-answers-alone-errors-compare-by-code-and-message) | The Rust server answers alone; errors compare by code and message |
 
 ## Units
 
@@ -53,7 +54,7 @@ Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
 | 9 | references, rename | 4 | done 2026-12-17: nav.rs ports ReferenceProvider, RenameProvider and getReferences with Java's object identity (ADR-022): lazy proxies equal nothing, imports crash references (left to Java, whose error passes through), this()/super() are their own constructors, older files point at older nodes; rename's substring, name patterns and skipped kinds as Java has them. Navigation fixes on the way: array and primitive receivers, Groovy's shared empty argument list, implicit `it` and catch parameters, generated parameters; the AST marks this()/super() (special calls, exact for StaticImportVisitor now). 4617 of 4711 recorded answers match offline; 64 left to Java on purpose (stale constructor lookup), 30 are Java errors. Front door: 83/83 replay; Java answers 598 of 13039 client messages (5%), 427 of 562 on the sessions before unit 7. New sessions `Manual.references.every_position`, `Manual.references.cross_file`, `Manual.rename.every_word`, `Manual.rename.crlf`. Oracle: 101/101. A deliberately wrong port fails replay |
 | 10 | signatureHelp | 4 | done 2026-12-17: nav.rs ports SignatureHelpProvider; the mirror replays the placeholder edits of completion and signature help (ADR-023). 2777/2777 recorded signature helps match offline; all units' answers match (fallbacks: trailing-dot and reparsed-unseen files, listed in tests/sessions.rs). Front door: 88/88 replay; Java answers 1180 of 17311 client messages, 421 of 562 on the sessions before unit 7. A deliberately wrong port fails replay |
 | 11 | completion | 3, 4 | done 2026-12-17: nav.rs ports CompletionProvider (members of the left side's type, scopes, types with the class index and its 1000-name cap, imports) on facts the resolver now dumps (ADR-024). 367 of 430 recorded completions match offline; 63 left to Java on purpose (trailing dots, files parsed again unseen). Every answer of every ported method matches. Front door: 90/90 replay; Java answers 1122 of 17620 client messages (6%), 392 of 562 on the sessions before unit 7: what remains is the server's own work (initialize, document sync and diagnostics, shutdown) and methods it does not implement. New sessions `Manual.completion.words` (word ends), `Manual.completion.empty_prefix`. Oracle: 106 cases, one PENDING (ADR-023). A deliberately wrong port fails replay |
-| 12 | Lift: remove the Java fallback; update vscode-extension and sublime-text | all | open |
+| 12 | Lift: remove the Java fallback; update vscode-extension and sublime-text | all | done 2026-12-17 (registry not settled, see HANDOFF): the server runs without Java (rust/app/src/server.rs): initialize, shutdown, publishDiagnostics from the mirror's compiles (only sources Groovy processes again, with empty lists for cleared files), Java's errors for unimplemented and unknown methods (ADR-025). On the way: trailing-dot command calls lowered as Groovy reads them (only `x.` + `new`/`class`/`this`/`super` stays marked, PENDING), compiled-only class nodes Java links, named-argument calls decided before reading classes. Every recorded answer matches with nothing left to Java; replay 90/90 of the Rust binary alone (also `cargo test` in rust/app). vscode-extension starts the Rust binary with JAVA_HOME; sublime-text and README updated |
 
 ## Open questions
 
@@ -145,20 +146,19 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   `replay` instead of `record` compares; add `--case <name>` to rerun one session. The JDK the
   sessions were recorded on is in `rust/app-cases/lsp/JDK.txt` (ADR-008).
 
-## Front door
+## The server
 
-- `rust/app` (binary `groovy-language-server`) is written by hand rather than scaffolded with
-  `rust-anything app front-door`: that scaffolds a clap CLI or an axum server, and this app is an
-  LSP server on stdio (ADR-002). It relays frames byte for byte and gives every client message to
-  the state mirror (`rust/workspace`); `UNITS` in `rust/app/src/main.rs` is where a ported unit
-  claims its methods, whose Rust answers replace Java's responses (ADR-019). Kill switch:
-  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`, `RUST_ANYTHING_UNIT_HOVER=original`, `RUST_ANYTHING_UNIT_REFERENCES=original`, `RUST_ANYTHING_UNIT_SIGNATURE=original`, `RUST_ANYTHING_UNIT_COMPLETION=original`.
-- Replay it, with its fallback journal for the fallback rate:
+- `rust/app` (binary `groovy-language-server`) is the server: an LSP server on stdio, written by
+  hand (ADR-002). `src/server.rs` gives every client message to the state mirror
+  (`rust/workspace`), sends the diagnostics each compile publishes, and answers every request:
+  `initialize`, `shutdown`, the providers (units 6 to 11), and Java's errors for what the Java
+  server did not implement (ADR-025). There is no Java fallback any more (unit 12).
+- It reads JDK classes from `JAVA_HOME`, or `java` on `PATH`.
+- Replay it (also `cargo test` in rust/app, `tests/replay.rs`):
 
   ```sh
   cargo build --release --manifest-path rust/app/Cargo.toml
-  GROOVYLS_FALLBACK_CMD="/usr/lib/jvm/temurin-21-jdk/bin/java -jar $PWD/build/libs/groovy-language-server-all.jar" \
-  RUST_ANYTHING_FALLBACK_JOURNAL=/tmp/fallback.journal \
+  JAVA_HOME=/usr/lib/jvm/temurin-21-jdk \
   rust/lsp-replay/target/release/lsp-replay replay rust/app-cases/lsp/sessions -- "$PWD/rust/app/target/release/groovy-language-server"
   ```
 

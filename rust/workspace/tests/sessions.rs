@@ -15,42 +15,7 @@ use serde_json::{Value, json};
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
 /// Requests answered by Java on purpose (session, request ids, none for all), with why.
-const FALLBACK: &[(&str, &[i64], &str)] = &[
-    (
-        "GroovyServicesCompletionTests.testMemberAccessOnLocalVariableWithExistingMethodCallExpressionOnNextLine",
-        &[2],
-        "`localVar.` with a call on the next line: a trailing dot (ADR-023)",
-    ),
-    (
-        "GroovyServicesCompletionTests.testMemberAccessOnLocalVariableWithExistingVariableExpressionOnNextLine",
-        &[2],
-        "`localVar.` with a variable on the next line: a trailing dot (ADR-023)",
-    ),
-    (
-        "Manual.completion.broken",
-        &[],
-        "Shapes.groovy is compiled behind a broken Drawing.groovy (no AST, indexed empty), then \
-         parsed again unseen once Drawing is fixed: Java links class nodes the index does not \
-         hold (ADR-023)",
-    ),
-    (
-        "Manual.completion.state",
-        &[],
-        "its file has `b.` at the end of a line, which tree-sitter does not read as Groovy \
-         does: navigation leaves the file to Java (ADR-023)",
-    ),
-    (
-        "Manual.references.cross_file",
-        &[
-            85, 87, 88, 89, 90, 91, 92, 93, 94, 95, 102, 103, 104, 105, 106, 107, 109, 111, 113,
-            115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 133, 135, 136, 137,
-            138, 139, 140, 141, 142, 143, 150, 151, 152, 153, 154, 155, 157, 159, 161, 163, 164,
-            165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
-        ],
-        "after Shapes.groovy is edited, Drawing.groovy still points at its older nodes: a \
-     `new Sq(...)` there looks up constructors of a version the mirror does not hold",
-    ),
-];
+const FALLBACK: &[(&str, &[i64], &str)] = &[];
 
 fn read_jsonl(p: &Path) -> Vec<Value> {
     fs::read_to_string(p)

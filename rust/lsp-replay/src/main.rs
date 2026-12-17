@@ -357,7 +357,8 @@ fn recv(rx: &Receiver<Result<Value, String>>, deadline: Instant) -> Result<Optio
 
 /// ADR-003: lists whose order comes from Java hash maps compare in any order, diagnostics compare
 /// by range and severity (not message text), and notifications between two responses compare as a
-/// set (publishDiagnostics for several files comes out in hash order).
+/// set (publishDiagnostics for several files comes out in hash order). ADR-025: an error response
+/// compares by code and message, not `data`.
 fn normalize(messages: &[Value], methods: &Map<String, Value>) -> Vec<Value> {
     let mut out = Vec::new();
     let mut pending: Vec<Value> = Vec::new();
@@ -403,6 +404,10 @@ fn normalize_notification(mut m: Value) -> Value {
 }
 
 fn normalize_response(mut m: Value, method: &str) -> Value {
+    // ADR-025: an error compares by code and message; `data` held Java's stack trace
+    if let Some(error) = m.get_mut("error").and_then(Value::as_object_mut) {
+        error.remove("data");
+    }
     let result = &mut m["result"];
     match method {
         "textDocument/completion" => {

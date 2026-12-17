@@ -30,6 +30,9 @@ pub struct SourceEntry {
     pub origin: Origin,
 }
 
+/// A compile's node index per source, in source order, and its diagnostics by source name.
+pub type Compiled = (Vec<Vec<Value>>, Vec<(String, Vec<Value>)>);
+
 #[derive(Debug, Default)]
 pub struct Unit {
     pub sources: Vec<SourceEntry>,
@@ -38,12 +41,17 @@ pub struct Unit {
     /// against at that time.
     pub added: HashMap<String, u64>,
     updates: u64,
+    /// Sources Groovy took through every phase (by URI key): a later compile does not process
+    /// them again, so their errors are not reported again. A fatal error (a syntax error stops
+    /// CONVERSION) leaves every source of that compile to be processed again.
+    done: HashSet<String>,
 }
 
 impl Unit {
     /// `CompilationUnit.addSource`: a source with the same name is replaced in place.
     fn add(&mut self, e: SourceEntry) {
         self.added.insert(uri::key(&e.uri), self.updates);
+        self.done.remove(&uri::key(&e.uri));
         match self.sources.iter_mut().find(|s| s.name == e.name) {
             Some(s) => *s = e,
             None => self.sources.push(e),
@@ -118,13 +126,9 @@ impl Unit {
         });
     }
 
-    /// `compile(Phases.CANONICALIZATION)`: each source's node index, in source order.
-    pub fn compile(
-        &self,
-        root: Option<&Path>,
-        tracker: &Tracker,
-        cp: &ClassPath,
-    ) -> Vec<Vec<Value>> {
+    /// `compile(Phases.CANONICALIZATION)`: each source's node index, in source order, and the
+    /// diagnostics of the compile by source name (its path).
+    pub fn compile(&mut self, root: Option<&Path>, tracker: &Tracker, cp: &ClassPath) -> Compiled {
         let sources: Vec<Source> = self
             .sources
             .iter()
@@ -143,8 +147,9 @@ impl Unit {
             })
             .collect();
         let compiled = compile(&sources, cp);
+        let stopped = compiled.files.iter().any(|f| f.module.is_none());
         let d = dump(&compiled);
-        d["files"]
+        let nodes = d["files"]
             .as_array()
             .map(|files| {
                 files
@@ -152,7 +157,37 @@ impl Unit {
                     .map(|f| f["nodes"].as_array().cloned().unwrap_or_default())
                     .collect()
             })
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // diagnostics name their source by its workspace path; Java by its full path
+        let mut diagnostics: Vec<(String, Vec<Value>)> = Vec::new();
+        for (path, list) in groovyls_resolve::diagnostics::diagnostics(&compiled) {
+            let Some(i) = sources.iter().position(|s| s.path == path) else {
+                continue;
+            };
+            // a source an earlier compile finished is not processed again
+            if self.done.contains(&uri::key(&self.sources[i].uri)) {
+                continue;
+            }
+            let list = list
+                .into_iter()
+                .map(|d| {
+                    let [l, c, ll, lc] = d.range;
+                    serde_json::json!({
+                        "message": d.message,
+                        "range": {
+                            "end": {"character": lc, "line": ll},
+                            "start": {"character": c, "line": l},
+                        },
+                        "severity": d.severity,
+                    })
+                })
+                .collect();
+            diagnostics.push((self.sources[i].name.clone(), list));
+        }
+        if !stopped {
+            self.done = self.sources.iter().map(|s| uri::key(&s.uri)).collect();
+        }
+        (nodes, diagnostics)
     }
 }
 

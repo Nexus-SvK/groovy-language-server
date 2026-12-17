@@ -1126,6 +1126,9 @@ impl<'a> Lowerer<'a> {
     /// statement of `out` with the joined call and returns true.
     fn merge_command(&self, prev: Option<Node>, cur: Node, out: &mut [Statement]) -> bool {
         let Some(prev) = prev else { return false };
+        if self.merge_keyword_member(prev, cur, out) {
+            return true;
+        }
         if prev.kind() != "command_chain" || cur.kind() != "command_chain" {
             return false;
         }
@@ -1366,7 +1369,154 @@ impl<'a> Lowerer<'a> {
         Some(s)
     }
 
+    /// `b.` at the end of a line, then a keyword and an argument on the next (`def d`): Groovy
+    /// reads the keyword as `b`'s member and the rest as a command call, `b.def(d)`; tree-sitter
+    /// reads a field access and a second statement. Replaces the last statement of `out` with
+    /// the call and returns true.
+    fn merge_keyword_member(&self, prev: Node, cur: Node, out: &mut [Statement]) -> bool {
+        if prev.kind() != "expression_statement" || cur.kind() != "expression_statement" {
+            return false;
+        }
+        let Some(access) = named_children(prev).into_iter().next() else {
+            return false;
+        };
+        let (Some(object), Some(member)) = (field(access, "object"), field(access, "field")) else {
+            return false;
+        };
+        if access.kind() != "field_access"
+            || !TRAILING_DOT_KEYWORDS.contains(&self.text(member))
+            || member.start_position().row == object.end_position().row
+            || cur.start_position().row != member.end_position().row
+        {
+            return false;
+        }
+        let Some(argument) = named_children(cur).into_iter().next() else {
+            return false;
+        };
+        let Some(last) = out.last_mut() else {
+            return false;
+        };
+        let call = self.keyword_call(
+            self.span(access).to(self.span(cur)),
+            self.expr(object),
+            member,
+            self.span(argument),
+            vec![self.expr(argument)],
+        );
+        *last = Statement::new(call.span, StatementKind::Expression(call));
+        true
+    }
+
+    /// `object.keyword(arguments)`, as Groovy builds the command call.
+    fn keyword_call(
+        &self,
+        span: Span,
+        object: Expr,
+        member: Node,
+        arguments_span: Span,
+        arguments: Vec<Expr>,
+    ) -> Expr {
+        let name = self.text(member).to_owned();
+        Expr::new(
+            span,
+            ExprKind::MethodCall {
+                object: bx(object),
+                method: bx(Expr::new(
+                    self.span(member),
+                    ExprKind::Constant {
+                        value: format!("String:{name}"),
+                    },
+                )),
+                arguments: bx(Expr::new(arguments_span, ExprKind::ArgumentList(arguments))),
+                name,
+            },
+        )
+    }
+
+    /// A declaration typed `a.b.` + keyword across a line break (`b.` then `def c = a.next`):
+    /// no type can end in a keyword, so Groovy reads the command call `b.def(c = a.next)`.
+    fn keyword_declaration(&self, n: Node) -> Option<Statement> {
+        let ty = field(n, "type").filter(|t| t.kind() == "qualified_type")?;
+        let segments = named_children(ty);
+        let (member, prefix) = segments.split_last()?;
+        let before = prefix.last()?;
+        if !TRAILING_DOT_KEYWORDS.contains(&self.text(*member))
+            || member.start_position().row == before.end_position().row
+        {
+            return None;
+        }
+        let declarators: Vec<Node> = named_children(n)
+            .into_iter()
+            .filter(|d| d.kind() == "variable_declarator")
+            .collect();
+        let (name, value) = match declarators.as_slice() {
+            [] => (field(n, "name")?, field(n, "value")),
+            [d] => (field(*d, "name")?, field(*d, "value")),
+            _ => return None,
+        };
+        // the object: `a`, or `a.b` (each path element spans from its dot)
+        let mut object = Expr::new(
+            self.span(prefix[0]),
+            ExprKind::Variable {
+                name: self.text(prefix[0]).to_owned(),
+            },
+        );
+        for (i, seg) in prefix.iter().enumerate().skip(1) {
+            let dot = self.span(prefix[i - 1]);
+            let s = self.span(*seg);
+            let from = Span::new(dot.last_line, dot.last_column, s.last_line, s.last_column);
+            let name = self.text(*seg).to_owned();
+            object = Expr::new(
+                from,
+                ExprKind::Property {
+                    object: bx(object),
+                    property: bx(Expr::new(
+                        s,
+                        ExprKind::Constant {
+                            value: format!("String:{name}"),
+                        },
+                    )),
+                    name,
+                },
+            );
+        }
+        let variable = Expr::new(
+            self.span(name),
+            ExprKind::Variable {
+                name: self.text(name).to_owned(),
+            },
+        );
+        let (argument, arguments_span) = match value {
+            Some(v) => {
+                let s = self.span(name).to(self.span(v));
+                (
+                    Expr::new(
+                        s,
+                        ExprKind::Binary {
+                            op: "=".into(),
+                            left: bx(variable),
+                            right: bx(self.expr(v)),
+                        },
+                    ),
+                    s,
+                )
+            }
+            None => (variable, self.span(name)),
+        };
+        let call = self.keyword_call(
+            self.span(n),
+            object,
+            *member,
+            arguments_span,
+            vec![argument],
+        );
+        Some(Statement::new(call.span, StatementKind::Expression(call)))
+    }
+
     fn declaration(&self, n: Node) -> Statement {
+        if let Some(s) = self.keyword_declaration(n) {
+            return s;
+        }
         let span = self.span(n);
         if n.kind() == "multi_assignment_declaration" {
             // `def (a, b) = [1, 2]`: the left side is an argument list without a position.
@@ -2776,6 +2926,65 @@ fn int_constant(n: i32) -> Expr {
         },
     )
 }
+
+/// The words after a line-ending dot that Groovy reads as a member and tree-sitter does not
+/// (`new`, `class`, `this` and `super` make other shapes in Groovy and stay marked, ADR-023).
+const TRAILING_DOT_KEYWORDS: &[&str] = &[
+    "as",
+    "assert",
+    "break",
+    "case",
+    "catch",
+    "const",
+    "continue",
+    "def",
+    "default",
+    "do",
+    "else",
+    "enum",
+    "extends",
+    "false",
+    "finally",
+    "for",
+    "goto",
+    "if",
+    "implements",
+    "import",
+    "in",
+    "instanceof",
+    "interface",
+    "null",
+    "package",
+    "return",
+    "switch",
+    "throw",
+    "throws",
+    "trait",
+    "true",
+    "try",
+    "var",
+    "while",
+    "boolean",
+    "byte",
+    "char",
+    "short",
+    "int",
+    "long",
+    "float",
+    "double",
+    "void",
+    "abstract",
+    "final",
+    "native",
+    "private",
+    "protected",
+    "public",
+    "static",
+    "strictfp",
+    "synchronized",
+    "transient",
+    "volatile",
+];
 
 fn synthetic_method(name: &str, params: Vec<Parameter>, body: Option<Statement>) -> MethodNode {
     let mut m = MethodNode::new(Span::NONE, name, params, body);

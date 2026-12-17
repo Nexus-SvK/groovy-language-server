@@ -117,15 +117,27 @@ fn lower_tree(
     }
 }
 
-/// Whether a member-access dot is the last token on its line.
+/// Whether a member-access dot ends a line and `new`, `class`, `this` or `super` starts the
+/// next: Groovy reads a qualified form there (`x.new Object()`) the lowering does not build. Other
+/// keywords after such a dot become command calls in the lowering (`b.def(c = a.next)`).
 fn has_trailing_dot(root: tree_sitter::Node, text: &str) -> bool {
+    // the shapes the lowering does not read as Groovy does (ADR-023)
+    const KEYWORDS: &[&str] = &["new", "class", "this", "super"];
     let mut stack = vec![root];
     while let Some(n) = stack.pop() {
         if !n.is_named() && matches!(n.kind(), "." | "?." | "*." | ".@" | ".&" | "*.@" | "?.@") {
             let end = n.end_byte();
             let next = n.next_sibling().map_or(text.len(), |s| s.start_byte());
             if text.get(end..next).is_some_and(|gap| gap.contains('\n')) {
-                return true;
+                let word: String = text
+                    .get(next..)
+                    .unwrap_or_default()
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+                    .collect();
+                if KEYWORDS.contains(&word.as_str()) {
+                    return true;
+                }
             }
         }
         let mut cursor = n.walk();

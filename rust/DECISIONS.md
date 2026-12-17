@@ -338,3 +338,24 @@ not model: when names repeat, or the 1000-name cap could be reached inside it, J
 Consequences: completion answers are compared as sets (ADR-003). Completion of an empty or very
 short prefix returns up to 1000 class items: the recorded sessions sample such positions rather
 than taking every position.
+
+## ADR-025: The Rust server answers alone; errors compare by code and message
+Status: accepted (2026-12-17; the error rule by the user)
+Context: With units 6 to 11 answered in Rust, Java still sent `initialize`, `shutdown`, the
+diagnostics of every compile, and its errors: the internal error lsp4j returns for a method the
+server does not implement (`textDocument/formatting`), "Unsupported request method" for unknown
+ones, and the NullPointerException of references that include an import (ADR-022). Its error
+replies carry a JVM stack trace as `data`.
+Decision: `rust/app` runs without the Java server (unit 12). It answers `initialize` with the Java
+server's fixed capabilities and `shutdown` with `{}`, ends on `exit`, sends the diagnostics of
+each compile of the mirror, and replies with Java's error codes and messages, without a `data`
+stack trace. Replay compares an error by its code and message only (an amendment to ADR-003;
+the user chose it over sending recorded trace text). Diagnostics follow Groovy's phases: a
+compile reports the errors of the sources it processes (fresh ones, and those a fatal syntax
+error stopped), a source that went through every phase is not processed again, and files that
+had diagnostics get an empty list when they have none (`prevDiagnosticsByFile`).
+Consequences: Where the mirror has no answer (`nav::Fallback`: a lookup that could reach a member
+Groovy generates as synthetic, more than 31 nodes at a position, nested catch parameters, a
+default value that is not a literal, `x.` with `new` on the next line), the server replies with an
+internal error where Java answered; no recorded session reaches one. The Java server stays in
+the repository as the reference (`src/`, `build.gradle`) and for recording new sessions.

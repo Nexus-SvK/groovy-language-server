@@ -39,6 +39,11 @@ pub struct Services {
     classpath: Option<Vec<String>>,
     jdk: Option<Jdk>,
     cp: Option<(Vec<PathBuf>, ClassPath)>,
+    /// `prevDiagnosticsByFile`: the URIs that had diagnostics after the last compile.
+    previous_diagnostics: Option<Vec<String>>,
+    /// The notifications the Java server would have sent so far (publishDiagnostics), for a
+    /// front door that runs without it.
+    outbox: Vec<Value>,
     /// The ClassGraph scan of the class path, built on first use for it.
     index: std::cell::RefCell<Option<(Vec<PathBuf>, std::rc::Rc<groovyls_classpath::ClassIndex>)>>,
 }
@@ -55,6 +60,8 @@ impl Services {
             classpath: None,
             jdk,
             cp: None,
+            previous_diagnostics: None,
+            outbox: Vec::new(),
             index: std::cell::RefCell::new(None),
         }
     }
@@ -249,7 +256,8 @@ impl Services {
         })
     }
 
-    /// Runs a navigation request; `None` leaves the answer to Java.
+    /// Runs a navigation request; `None` where the Java server throws (the server answers with
+    /// an internal error), or where the mirror cannot tell its answer (see `nav::Fallback`).
     fn navigate(
         &self,
         doc_uri: &str,
@@ -272,7 +280,7 @@ impl Services {
             Ok(v) => Some(v),
             Err(f) => {
                 if std::env::var_os("GROOVYLS_NAV_DEBUG").is_some() {
-                    eprintln!("{line}:{character} left to Java at nav.rs:{}", f.0);
+                    eprintln!("{line}:{character} unanswered at nav.rs:{}", f.0);
                 }
                 None
             }
@@ -362,9 +370,9 @@ impl Services {
     }
 
     fn compile(&mut self) {
-        let Some(unit) = &self.unit else {
+        if self.unit.is_none() {
             return;
-        };
+        }
         let entries = self.classpath_entries();
         if self.cp.as_ref().is_none_or(|(e, _)| *e != entries) {
             match ClassPath::open(self.jdk.clone(), &entries) {
@@ -375,13 +383,42 @@ impl Services {
         let Some((_, cp)) = &self.cp else {
             return;
         };
-        let nodes = unit.compile(self.root.as_deref(), &self.tracker, cp);
+        let Some(unit) = self.unit.as_mut() else {
+            return;
+        };
+        let (nodes, diagnostics) = unit.compile(self.root.as_deref(), &self.tracker, cp);
         self.compiled = unit
             .sources
             .iter()
             .zip(nodes)
             .map(|(s, n)| (uri::key(&s.uri), s.uri.clone(), n))
             .collect();
+        self.publish(diagnostics);
+    }
+
+    /// `handleErrorCollector`: the files with diagnostics, and an empty list for each file that
+    /// had some after the previous compile.
+    fn publish(&mut self, diagnostics: Vec<(String, Vec<Value>)>) {
+        let by_uri: Vec<(String, Vec<Value>)> = diagnostics
+            .into_iter()
+            .map(|(name, list)| (path_uri(&name), list))
+            .collect();
+        for (u, list) in &by_uri {
+            self.outbox.push(publish_params(u, list.clone()));
+        }
+        if let Some(previous) = self.previous_diagnostics.take() {
+            for u in previous {
+                if !by_uri.iter().any(|(x, _)| *x == u) {
+                    self.outbox.push(publish_params(&u, vec![]));
+                }
+            }
+        }
+        self.previous_diagnostics = Some(by_uri.into_iter().map(|(u, _)| u).collect());
+    }
+
+    /// The notifications queued since the last call.
+    pub fn take_notifications(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.outbox)
     }
 
     fn added(&self, key: &str) -> u64 {
@@ -441,6 +478,19 @@ fn constructor_call_prefix(before: &str) -> bool {
     before
         .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_')
         .ends_with("new ")
+}
+
+/// `Paths.get(name).toUri().toString()`.
+fn path_uri(name: &str) -> String {
+    format!("file://{}", groovyls_resolve::java::encode_path(name))
+}
+
+fn publish_params(uri: &str, diagnostics: Vec<Value>) -> Value {
+    serde_json::json!({
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {"diagnostics": diagnostics, "uri": uri},
+    })
 }
 
 #[cfg(test)]
