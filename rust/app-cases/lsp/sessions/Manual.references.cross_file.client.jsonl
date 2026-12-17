@@ -1,0 +1,295 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy", "languageId": "groovy", "version": 1, "text": "import shapes.Shape\nimport shapes.Square as Sq\n\nclass Drawing {\n    List<Shape> shapes = []\n    Sq first\n    def draw() {\n        def s = new Sq(side: 2)\n        s.area(); s.copy().label; first.side; s.label\n        Shape t = s.copy()\n        t.area()\n        shapes[0].area()\n    }\n}\n"}}}
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy", "languageId": "groovy", "version": 1, "text": "package shapes\n\nclass Shape {\n    String label\n    Shape copy() { new Shape(label: label) }\n    double area() { 0 }\n}\n\nclass Square extends Shape {\n    double side\n    double area() { side * side }\n}\n"}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 23}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 23}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 27}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 34}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 34}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 40}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 40}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 46}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 46}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 48}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 48}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 19}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 19}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 23}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 23}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 29}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 29}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 36}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 36}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 5, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 5, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 5, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 5, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 13}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 13}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 8, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 27}, "newName": "renamed"}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy", "version": 2}, "contentChanges": [{"text": "package shapes\n\nclass Shape {\n    String label\n    Shape copy() { new Shape(label: label) }\n    \n    double area() { 0 }\n}\n\nclass Square extends Shape {\n    double side\n    double area() { side * side }\n}\n"}]}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 0, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 2, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 3, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 19}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 19}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 23}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 23}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 29}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 29}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 36}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 4, "character": 36}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 6, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 6, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 6, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 6, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 13}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 13}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 9, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 10, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}, "position": {"line": 11, "character": 27}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 23}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 34}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 40}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 46}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 48}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/didClose", "params": {"textDocument": {"uri": "{root}/src/main/groovy/shapes/Shapes.groovy"}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 0, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 1, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 3, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 4, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 7}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 5, "character": 7}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 6, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 23}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 7, "character": 23}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 27}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 34}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 34}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 40}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 40}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 46}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 46}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 48}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 8, "character": 48}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 9, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 10, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Drawing.groovy"}, "position": {"line": 11, "character": 18}, "newName": "renamed"}}

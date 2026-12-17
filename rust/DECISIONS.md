@@ -276,3 +276,29 @@ the order the corpus's file system gives, as `Files.walk` sees them.
 Consequences: 99/99 corpus cases match the oracle, incl. the new sessions. Not ported yet, and not
 reached by any session: StaticImportVisitor's rewrite of a variable bound to a static import into
 a property expression (research/groovy-resolution.md 2.5, first point).
+
+## ADR-022: References follow Java's object identity, Groovy's equals quirks included
+Status: accepted (2026-12-17)
+Context: `getReferences` keeps every indexed node, in every file, whose definition `equals` the
+offset node's. Recorded sessions and Java probes (rust probes run with the server's own classes)
+showed the identity rules that decide this:
+- a decompiled class-path class's private members are `LazyMethodNode`/`LazyFieldNode`/
+  `LazyConstructorNode` proxies whose `equals` delegates to the wrapped node, so they equal
+  nothing, not even themselves: references to them are empty;
+- `ImportNode.hashCode()` returns 0 the first time it is called, so the visitor's lookup table
+  never finds an import again: its URI and parent are null, references that include one throw
+  in `astNodeToLocation`, and rename skips it;
+- `this(...)` and `super(...)` call constructors of `ClassNode.THIS`/`SUPER`, class nodes of
+  their own, not Object's;
+- a file compiled before another file points at that file's older nodes, which equal nothing
+  current; class nodes compare by name and still match.
+Decision: `nav.rs` gives every definition an identity key that reproduces these rules (class
+nodes by name, workspace nodes by index, reflected class-path members by class and position,
+lazy proxies none, implicit `it` by its closure, catch parameters by their catch block). The
+resolver marks `this(...)`/`super(...)` in the AST. References that would include an import are
+left to Java, which answers with its error. A node found through a file compiled after the
+node's own, whose answer could differ in the older version, is left to Java too.
+Consequences: rename reproduces Java's edits (open documents only; fields, parameters and
+constructors never renamed; the class-name pattern's `dollarIndex != 01` bug), in Java's HashMap
+order of URI strings. `lsp-replay` compares references and a rename's document changes in any
+order (ADR-003), because that order comes from a hash of the recording machine's paths.

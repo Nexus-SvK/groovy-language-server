@@ -102,11 +102,11 @@ struct Walker<'u, 'a> {
     /// Generic type parameters in scope (class, then method): name and first bound.
     placeholders: Vec<(String, Option<String>)>,
     /// StaticImportVisitor's state: the module's static imports, inside a closure, inside a
-    /// static method, inside the arguments of `new Object(...)` (maybe `this(...)`).
+    /// static method, inside the arguments of `this(...)` or `super(...)`.
     imports: crate::statics::Imports,
     in_closure: bool,
     static_method: bool,
-    maybe_special: bool,
+    special_call: bool,
 }
 
 fn key<T>(node: &T, kind: &'static str) -> Key {
@@ -146,7 +146,7 @@ pub fn facts(
         imports: crate::statics::Imports::of(m),
         in_closure: false,
         static_method: false,
-        maybe_special: false,
+        special_call: false,
     };
     for i in m.imports.iter() {
         w.import(i, false);
@@ -309,7 +309,7 @@ impl Walker<'_, '_> {
         let saved_visitor = (
             std::mem::take(&mut self.in_closure),
             std::mem::take(&mut self.static_method),
-            std::mem::take(&mut self.maybe_special),
+            std::mem::take(&mut self.special_call),
         );
         let saved_placeholders =
             std::mem::replace(&mut self.placeholders, c.meta.type_params.clone());
@@ -498,7 +498,7 @@ impl Walker<'_, '_> {
         self.placeholders = saved_placeholders;
         self.class = saved.0;
         self.is_script = saved.1;
-        (self.in_closure, self.static_method, self.maybe_special) = saved_visitor;
+        (self.in_closure, self.static_method, self.special_call) = saved_visitor;
     }
 
     fn param(&mut self, p: &Parameter) -> Var {
@@ -825,12 +825,15 @@ impl Walker<'_, '_> {
             ConstructorCall {
                 type_name,
                 arguments,
+                special,
             } => {
-                // `this(...)` and `super(...)` are `new Object(...)` in the AST
-                let special = type_name == OBJECT;
-                let saved_special = std::mem::replace(&mut self.maybe_special, special);
+                if let Some(s) = special {
+                    // which of Groovy's special class nodes (navigation, not in the oracle)
+                    self.put((addr, "ConstructorCallExpression"), json!({"special": s}));
+                }
+                let saved_special = std::mem::replace(&mut self.special_call, special.is_some());
                 self.expr(arguments);
-                self.maybe_special = saved_special;
+                self.special_call = saved_special;
                 // `new T() { ... }`: the anonymous class's code sees the scopes here.
                 let anonymous = type_name
                     .rsplit('$')
@@ -1021,6 +1024,10 @@ impl Walker<'_, '_> {
                         });
                     }
                 }
+                if implicit {
+                    // the closure declares `it` (navigation, not in the oracle)
+                    self.put((addr, "ClosureExpression"), json!({"implicitIt": true}));
+                }
                 let saved_closure = std::mem::replace(&mut self.in_closure, true);
                 self.statement(body);
                 self.in_closure = saved_closure;
@@ -1130,7 +1137,7 @@ impl Walker<'_, '_> {
                 args,
                 constant_name: true,
                 static_method: self.static_method,
-                maybe_special: self.maybe_special,
+                special: self.special_call,
                 in_closure: self.in_closure,
             },
             &self.imports,

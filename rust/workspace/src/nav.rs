@@ -18,6 +18,7 @@ use std::collections::{HashMap, HashSet};
 use groovyls_resolve::types::Unit as Types;
 use serde_json::{Value, json};
 
+use crate::javamap::JavaMap;
 use crate::visitor::{FileNodes, Node, Visitor};
 
 /// The Java server answers; the line of `nav.rs` that gave up, for debugging.
@@ -73,9 +74,23 @@ enum Class {
 #[derive(Debug, Clone)]
 enum Unplaced {
     /// A method or constructor of a class outside the workspace.
-    Method { ret: String, text: String },
+    Method {
+        ret: String,
+        text: String,
+        /// The node's identity: its class and place among the class's methods; `None` for a
+        /// decompiled class's private method, a `LazyMethodNode` whose `equals` is false even
+        /// for itself.
+        key: Option<String>,
+    },
     /// A field of a class outside the workspace, or the implicit `it`.
-    Variable { origin: String, text: String },
+    Variable {
+        origin: String,
+        text: String,
+        /// The node's identity; `None` for a decompiled class's private field (a `LazyFieldNode`,
+        /// never equal to anything) and generated parameters; empty when the implicit `it`'s
+        /// closure was not found.
+        key: Option<String>,
+    },
     /// A class outside the workspace, or one the resolver did not find, by name.
     Class { name: String },
 }
@@ -96,6 +111,8 @@ pub struct Nav<'a> {
     /// `Unit::added` now, by URI key.
     added: &'a HashMap<String, u64>,
     touched: RefCell<HashSet<usize>>,
+    /// Class nodes by name (`getClassNodes()`), built on first use.
+    classes: RefCell<Option<HashMap<String, Vec<At>>>>,
 }
 
 impl<'a> Nav<'a> {
@@ -111,6 +128,7 @@ impl<'a> Nav<'a> {
             added,
             request: v.files.iter().position(|f| f.key == request_key),
             touched: RefCell::new(HashSet::new()),
+            classes: RefCell::new(None),
         }
     }
 
@@ -306,6 +324,213 @@ impl<'a> Nav<'a> {
             ),
             None => class_text(name, ACC_PUBLIC, false, Some(OBJECT)),
         })
+    }
+
+    /// `ReferenceProvider.provideReferences`: the locations of the references.
+    pub fn references(&self, line: i64, character: i64) -> R<Value> {
+        let Some(file) = self.request else {
+            return Ok(json!([]));
+        };
+        self.touch(file);
+        let Some(offset) = self.node_at(file, line, character)? else {
+            return Ok(json!([]));
+        };
+        let refs = self.references_of(offset)?;
+        // Groovy's ImportNode.hashCode() returns 0 the first time it is asked: the visitor's
+        // lookup table never finds an import again, so its URI is null and
+        // `astNodeToLocation` throws. Java answers with that error.
+        if refs
+            .iter()
+            .any(|at| self.kind(*at) == "ImportNode" && self.node(*at).line != -1)
+        {
+            return Err(Fallback(line!()));
+        }
+        Ok(Value::Array(
+            refs.into_iter()
+                .filter(|at| self.node(*at).line != -1)
+                .map(|at| location(&self.file(at).uri, self.node(at)))
+                .collect(),
+        ))
+    }
+
+    /// `RenameProvider.provideRename`: a workspace edit with the references renamed in the open
+    /// documents (`text_of` gives an open document's text).
+    pub fn rename(
+        &self,
+        line: i64,
+        character: i64,
+        new_name: &str,
+        text_of: &dyn Fn(&str) -> Option<String>,
+    ) -> R<Value> {
+        let empty = json!({"documentChanges": []});
+        let Some(file) = self.request else {
+            return Ok(empty);
+        };
+        self.touch(file);
+        let Some(offset) = self.node_at(file, line, character)? else {
+            return Ok(empty);
+        };
+        let mut changes: JavaMap<String, Vec<Value>> = JavaMap::default();
+        for at in self.references_of(offset)? {
+            // an import has no URI in the lookup table (see `references`): the request's is used,
+            // and imports get no edit anyway
+            if self.kind(at) == "ImportNode" {
+                continue;
+            }
+            let uri = self.file(at).uri.clone();
+            let n = self.node(at);
+            let Some(node_range) = range(n) else { continue };
+            let start = node_range.0;
+            let Some(text) = text_of(&uri) else { continue };
+            let contents = node_text(&text, node_range)?;
+            let len = contents.len() as i64;
+            let edit_range = match self.kind(at) {
+                k if is_class(k) => {
+                    if self.parent(at).is_none() {
+                        // a class without a parent would also get a RenameFile
+                        return Err(Fallback(line!()));
+                    }
+                    let name = self.class_name(at);
+                    let simple = name_without_package(&name);
+                    // `dollarIndex != 01`: the outer prefix goes, unless `$` is the second char
+                    let simple = match simple.find('$') {
+                        Some(1) => simple,
+                        Some(i) => &simple[i + 1..],
+                        None => simple,
+                    };
+                    class_name_range(&contents, simple)?
+                }
+                "MethodNode" | "ConstructorNode" => {
+                    method_name_range(&contents, n.name.as_deref().unwrap_or_default())?
+                }
+                "PropertyNode" => word_range(&contents, n.name.as_deref().unwrap_or_default())?,
+                "ConstantExpression" | "VariableExpression" => Some((0, len)),
+                _ => None,
+            };
+            let Some((from, to)) = edit_range else {
+                continue;
+            };
+            let edit = json!({
+                "newText": new_name,
+                "range": {
+                    "end": {"character": start.1 + to, "line": start.0},
+                    "start": {"character": start.1 + from, "line": start.0},
+                },
+            });
+            if let Some(list) = changes.get_mut(&uri) {
+                list.push(edit);
+            } else {
+                let hash = groovyls_resolve::java::string_hash(&uri);
+                changes.put(uri, vec![edit], hash);
+            }
+        }
+        let mut document_changes = Vec::new();
+        for (uri, edits) in changes.iter() {
+            document_changes.insert(
+                0,
+                json!({"edits": edits, "textDocument": {"uri": uri, "version": null}}),
+            );
+        }
+        Ok(json!({ "documentChanges": document_changes }))
+    }
+
+    /// `GroovyASTUtils.getReferences`: every indexed node whose definition is the same node as
+    /// the offset node's (by identity; class nodes by name), in every file.
+    fn references_of(&self, offset: At) -> R<Vec<At>> {
+        let Some(def) = self.get_definition(offset, true)? else {
+            self.check_linked()?;
+            return Ok(vec![]);
+        };
+        let key = self.identity(&def)?;
+        self.check_linked()?;
+        // a definition that equals nothing, not even itself
+        let Some(key) = key else {
+            return Ok(vec![]);
+        };
+        // Java checks the offset node's position, not the reference's
+        if self.node(offset).line == -1 {
+            return Ok(vec![]);
+        }
+        for f in &self.v.files {
+            if self.added.get(&f.key) != Some(&f.added) {
+                return Err(Fallback(line!()));
+            }
+            if f.nodes
+                .iter()
+                .any(|n| n.facts["unmodelled"].as_bool() == Some(true))
+            {
+                return Err(Fallback(line!()));
+            }
+        }
+        let mut out = Vec::new();
+        for (file, f) in self.v.files.iter().enumerate() {
+            for idx in 0..f.nodes.len() {
+                let at = At { file, idx };
+                self.touched.borrow_mut().clear();
+                let other = self.get_definition(at, false)?;
+                // Files compiled after this one: it still points at their older nodes.
+                let stale: Vec<usize> = self
+                    .touched
+                    .borrow()
+                    .iter()
+                    .copied()
+                    .filter(|t| *t != file && self.v.files[*t].added > f.added)
+                    .collect();
+                if !stale.is_empty() {
+                    match &other {
+                        // an older node is another object: never the definition
+                        Some(Def::Node(d)) | Some(Def::Backing(d))
+                            if stale.contains(&d.file) && !is_class(self.kind(*d)) =>
+                        {
+                            continue;
+                        }
+                        // class nodes compare by name, whatever version
+                        Some(Def::Node(d))
+                            if is_class(self.kind(*d)) && stale.iter().all(|t| *t == d.file) => {}
+                        // found through an older file: Java's answer may differ
+                        _ => return Err(Fallback(line!())),
+                    }
+                }
+                let other_key = match &other {
+                    Some(o) => self.identity(o)?,
+                    None => None,
+                };
+                if other_key.as_ref() == Some(&key) {
+                    out.push(at);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// What `equals` compares a definition by; `None` when it equals nothing (decompiled
+    /// class-path members).
+    fn identity(&self, def: &Def) -> R<Option<String>> {
+        Ok(Some(match def {
+            Def::Node(at) if is_class(self.kind(*at)) => format!("class {}", self.class_name(*at)),
+            Def::Node(at) => {
+                let c = self.canon(*at);
+                format!("node {} {}", c.file, c.idx)
+            }
+            Def::Backing(at) => {
+                let c = self.canon(*at);
+                format!("backing {} {}", c.file, c.idx)
+            }
+            Def::Unplaced(Unplaced::Method { key, .. }) => match key {
+                Some(k) => format!("method {k}"),
+                None => return Ok(None),
+            },
+            Def::Unplaced(Unplaced::Variable { key, .. }) => match key.as_deref() {
+                // an implicit `it` or catch parameter whose declaring node was not found
+                Some("") => return Err(Fallback(line!())),
+                Some(k) => format!("variable {k}"),
+                None => return Ok(None),
+            },
+            Def::Unplaced(Unplaced::Class { name }) => format!("class {name}"),
+            Def::Unindexed { span, .. } => {
+                format!("param {} {:?}", self.request.unwrap_or_default(), span)
+            }
+        }))
     }
 
     /// The provider's answer: `[]` or one location.
@@ -617,19 +842,27 @@ impl<'a> Nav<'a> {
     /// The class node the visitor holds for a class name (`getClassNodes()`, which are the
     /// classes visited with the module as their parent).
     fn workspace_class(&self, name: &str) -> R<Option<At>> {
-        let mut found = Vec::new();
-        for (file, f) in self.v.files.iter().enumerate() {
-            for (idx, n) in f.nodes.iter().enumerate() {
-                if !is_class(&n.kind) {
-                    continue;
-                }
-                let at = At { file, idx };
-                let top = matches!(self.parent(at), Some(p) if self.kind(p) == "ModuleNode");
-                if top && self.class_name(at) == name {
-                    found.push(at);
+        if self.classes.borrow().is_none() {
+            let mut map: HashMap<String, Vec<At>> = HashMap::new();
+            for (file, f) in self.v.files.iter().enumerate() {
+                for (idx, n) in f.nodes.iter().enumerate() {
+                    if !is_class(&n.kind) {
+                        continue;
+                    }
+                    let at = At { file, idx };
+                    if matches!(self.parent(at), Some(p) if self.kind(p) == "ModuleNode") {
+                        map.entry(self.class_name(at)).or_default().push(at);
+                    }
                 }
             }
+            *self.classes.borrow_mut() = Some(map);
         }
+        let found: Vec<At> = self
+            .classes
+            .borrow()
+            .as_ref()
+            .and_then(|m| m.get(name).cloned())
+            .unwrap_or_default();
         match found.as_slice() {
             [] => Ok(None),
             [one] => {
@@ -653,10 +886,57 @@ impl<'a> Nav<'a> {
         let kind = accessed.split(' ').next().unwrap_or_default();
         let name = self.node(at).name.clone().unwrap_or_default();
         let Some(span) = facts["accessedSpan"].as_array() else {
-            // no position: the implicit `it` of a closure
             let origin = facts["originType"].as_str().unwrap_or(OBJECT).to_owned();
             let text = format!("{} {name}", name_without_package(&origin));
-            return Ok(Some(Def::Unplaced(Unplaced::Variable { origin, text })));
+            if accessed != "Parameter it" {
+                if self.node(at).line == -1 {
+                    // a parameter of code Groovy generated: never a cursor's definition
+                    return Ok(Some(Def::Unplaced(Unplaced::Variable {
+                        origin,
+                        text,
+                        key: None,
+                    })));
+                }
+                // a catch parameter (Groovy gives it no position): its catch block's
+                let mut catches = vec![];
+                let mut c = self.parent(at);
+                while let Some(x) = c {
+                    if self.kind(x) == "CatchStatement" {
+                        catches.push(self.canon(x));
+                    }
+                    c = self.parent(x);
+                }
+                let key = match catches.as_slice() {
+                    [one] => format!("catch {} {} {name}", one.file, one.idx),
+                    // nested catches: which one declares it is not in the index
+                    _ => String::new(),
+                };
+                return Ok(Some(Def::Unplaced(Unplaced::Variable {
+                    origin,
+                    text,
+                    key: Some(key),
+                })));
+            }
+            // the implicit `it` of a closure
+            // each closure without parameters declares its own `it`
+            let mut closure = self.parent(at);
+            while let Some(c) = closure {
+                if self.kind(c) == "ClosureExpression"
+                    && self.node(c).facts["implicitIt"].as_bool() == Some(true)
+                {
+                    break;
+                }
+                closure = self.parent(c);
+            }
+            let key = Some(closure.map_or_else(String::new, |c| {
+                let c = self.canon(c);
+                format!("it {} {}", c.file, c.idx)
+            }));
+            return Ok(Some(Def::Unplaced(Unplaced::Variable {
+                origin,
+                text,
+                key,
+            })));
         };
         let span: Vec<i64> = span.iter().filter_map(Value::as_i64).collect();
         if kind == "FieldNode" {
@@ -845,21 +1125,31 @@ impl<'a> Nav<'a> {
             }
             "ConstructorCallExpression" => {
                 let t = self.fact(call, "type").ok_or(Fallback(line!()))?.to_owned();
-                (self.constructors(&t)?, self.child(call, 0))
+                let mut candidates = self.constructors(&t)?;
+                // `this(...)` / `super(...)`: ClassNode.THIS and SUPER are their own class nodes
+                // for java.lang.Object, with their own constructor nodes
+                if let Some(special) = self.fact(call, "special") {
+                    for c in candidates.iter_mut() {
+                        if let Def::Unplaced(Unplaced::Method { key: Some(key), .. }) = &mut c.def {
+                            *key = format!("{special} {key}");
+                        }
+                    }
+                }
+                (candidates, self.child(call, 0))
             }
             _ => return Ok(None),
         };
         if candidates.is_empty() {
             return Ok(None);
         }
-        let Some(arguments) = arguments else {
-            return Err(Fallback(line!()));
+        // A call's arguments are its own node unless they are Groovy's shared empty argument
+        // list, whose recorded parent is the last call that used it.
+        let arguments = match arguments {
+            Some(a) if self.kind(a) != "ArgumentListExpression" => return Ok(None),
+            Some(a) => self.children(a),
+            None => vec![],
         };
-        if self.kind(arguments) != "ArgumentListExpression" {
-            return Ok(None);
-        }
-        let args: Vec<String> = self
-            .children(arguments)
+        let args: Vec<String> = arguments
             .into_iter()
             .map(|a| {
                 self.fact(a, "type")
@@ -958,11 +1248,16 @@ impl<'a> Nav<'a> {
         let mut guard = 0;
         while let Some(t) = current {
             guard += 1;
-            if guard > 64 || component_of(&t).is_some() {
+            if guard > 64 {
                 return Err(Fallback(line!()));
             }
             if is_primitive(&t) {
                 break;
+            }
+            // an array class node has no members of its own; its superclass is Object
+            if component_of(&t).is_some() {
+                current = Some(OBJECT.into());
+                continue;
             }
             current = match self.class(&t)? {
                 Class::Workspace(c) => {
@@ -977,7 +1272,12 @@ impl<'a> Nav<'a> {
                     self.fact(c, "super").map(str::to_owned)
                 }
                 Class::External(facts) => {
-                    for m in facts.methods.iter().filter(|m| m.name == name) {
+                    for (i, m) in facts
+                        .methods
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, m)| m.name == name)
+                    {
                         let ret = m
                             .return_type
                             .as_ref()
@@ -987,6 +1287,8 @@ impl<'a> Nav<'a> {
                             def: Def::Unplaced(Unplaced::Method {
                                 ret: ret.clone(),
                                 text: external_method_text(m, &facts.name),
+                                key: plain(&facts, m.modifiers)
+                                    .then(|| format!("{}#{i}", facts.name)),
                             }),
                             params: m.parameters.iter().map(|p| p.ty.name.clone()).collect(),
                             ret,
@@ -1017,10 +1319,13 @@ impl<'a> Nav<'a> {
             Class::External(facts) => Ok(facts
                 .constructors
                 .iter()
-                .map(|m| Candidate {
+                .enumerate()
+                .map(|(i, m)| Candidate {
                     def: Def::Unplaced(Unplaced::Method {
                         ret: "void".into(),
                         text: external_method_text(m, &facts.name),
+                        key: plain(&facts, m.modifiers)
+                            .then(|| format!("{}#<init>{i}", facts.name)),
                     }),
                     params: m.parameters.iter().map(|p| p.ty.name.clone()).collect(),
                     ret: "void".into(),
@@ -1078,9 +1383,6 @@ impl<'a> Nav<'a> {
         let Some(t) = self.type_of(object)? else {
             return Ok(None);
         };
-        if is_primitive(&t) || component_of(&t).is_some() {
-            return Err(Fallback(line!()));
-        }
         // only source classes have properties
         if let Class::Workspace(c) = self.class(&t)? {
             let property = self.children(c).into_iter().find(|p| {
@@ -1099,11 +1401,15 @@ impl<'a> Nav<'a> {
         let mut guard = 0;
         while let Some(t) = current {
             guard += 1;
-            if guard > 64 || component_of(&t).is_some() {
+            if guard > 64 {
                 return Err(Fallback(line!()));
             }
             if is_primitive(&t) {
                 return Ok(None);
+            }
+            if component_of(&t).is_some() {
+                current = Some(OBJECT.into());
+                continue;
             }
             current = match self.class(&t)? {
                 Class::Workspace(c) => {
@@ -1116,6 +1422,8 @@ impl<'a> Nav<'a> {
                 Class::External(facts) => {
                     if let Some(f) = facts.fields.iter().find(|f| f.name == name) {
                         return Ok(Some(Def::Unplaced(Unplaced::Variable {
+                            key: plain(&facts, f.modifiers)
+                                .then(|| format!("{}.{}", facts.name, f.name)),
                             origin: f.ty.name.clone(),
                             text: format!(
                                 "{}{} {}",
@@ -1251,6 +1559,118 @@ fn external_method_text(m: &groovyls_classpath::groovy::MethodFacts, owner: &str
             m.name
         ),
     }
+}
+
+/// Whether a class-path member is a plain node. A decompiled class's private members are
+/// lazy proxies (`LazyMethodNode`, ...), whose `equals` is false even for themselves.
+fn plain(facts: &groovyls_classpath::ClassFacts, modifiers: u32) -> bool {
+    facts.kind == groovyls_classpath::NodeKind::Reflected || modifiers & 0x0002 == 0
+}
+
+/// `Ranges.getSubstring(text, range, 1)`: the node's text on its first line; empty when the
+/// node spans lines (in UTF-16 units, as Java reads it; past the end Java reads `\u{FFFF}`).
+fn node_text(text: &str, (start, end): (Pos, Pos)) -> R<Vec<u16>> {
+    if end.0 != start.0 {
+        return Ok(vec![]);
+    }
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let mut i = 0usize;
+    // BufferedReader.readLine: \n, \r and \r\n end a line
+    for _ in 0..start.0.max(0) {
+        while i < units.len() && units[i] != u16::from(b'\n') && units[i] != u16::from(b'\r') {
+            i += 1;
+        }
+        if i < units.len() {
+            if units[i] == u16::from(b'\r') && units.get(i + 1) == Some(&u16::from(b'\n')) {
+                i += 1;
+            }
+            i += 1;
+        }
+    }
+    let i = i + start.1.max(0) as usize;
+    let count = (end.1 - start.1).max(0) as usize;
+    Ok((i..i + count)
+        .map(|k| units.get(k).copied().unwrap_or(0xFFFF))
+        .collect())
+}
+
+fn is_word_unit(u: u16) -> bool {
+    char::from_u32(u32::from(u)).is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+fn is_space_unit(u: u16) -> bool {
+    matches!(u, 0x20 | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D)
+}
+
+/// Where `name` occurs as a whole word at `i` (`\bname\b`).
+fn word_at(text: &[u16], name: &[u16], i: usize) -> bool {
+    text.get(i..i + name.len()) == Some(name)
+        && (i == 0 || !is_word_unit(text[i - 1]) || !is_word_unit(name[0]))
+        && text
+            .get(i + name.len())
+            .is_none_or(|u| !is_word_unit(*u) || name.last().is_some_and(|l| !is_word_unit(*l)))
+}
+
+/// A name Java's regex reads literally (it is put in the pattern unquoted).
+fn plain_name(name: &str) -> R<Vec<u16>> {
+    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return Err(Fallback(line!()));
+    }
+    Ok(name.encode_utf16().collect())
+}
+
+/// `\bname\b`: the first match.
+fn word_range(text: &[u16], name: &str) -> R<Option<(i64, i64)>> {
+    let name = plain_name(name)?;
+    Ok((0..text.len())
+        .find(|i| word_at(text, &name, *i))
+        .map(|i| (i as i64, (i + name.len()) as i64)))
+}
+
+/// `\bname\b(?=\s*\()`: the first match; constructors (`<init>`) never match.
+fn method_name_range(text: &[u16], name: &str) -> R<Option<(i64, i64)>> {
+    if name == "<init>" {
+        return Ok(None);
+    }
+    let name = plain_name(name)?;
+    Ok((0..text.len())
+        .find(|i| {
+            word_at(text, &name, *i) && {
+                let mut j = i + name.len();
+                while j < text.len() && is_space_unit(text[j]) {
+                    j += 1;
+                }
+                text.get(j) == Some(&u16::from(b'('))
+            }
+        })
+        .map(|i| (i as i64, (i + name.len()) as i64)))
+}
+
+/// `(class\s+)name\b`: the name's range.
+fn class_name_range(text: &[u16], name: &str) -> R<Option<(i64, i64)>> {
+    if name.contains('$') {
+        // `$` is an anchor in the pattern: it never matches
+        return Ok(None);
+    }
+    let name = plain_name(name)?;
+    let class: Vec<u16> = "class".encode_utf16().collect();
+    for i in 0..text.len() {
+        if text.get(i..i + 5) != Some(&class[..]) {
+            continue;
+        }
+        let mut j = i + 5;
+        if j >= text.len() || !is_space_unit(text[j]) {
+            continue;
+        }
+        while j < text.len() && is_space_unit(text[j]) {
+            j += 1;
+        }
+        let end = j + name.len();
+        if text.get(j..end) == Some(&name[..]) && text.get(end).is_none_or(|u| !is_word_unit(*u)) {
+            return Ok(Some((j as i64, end as i64)));
+        }
+    }
+    Ok(None)
 }
 
 /// `GroovydocUtils.groovydocToMarkdownDescription`.

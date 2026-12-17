@@ -247,6 +247,7 @@ impl<'a> Lowerer<'a> {
             ExprKind::ConstructorCall {
                 type_name: "java.lang.Object".into(),
                 arguments: bx(Expr::new(none, ExprKind::ArgumentList(vec![context]))),
+                special: Some("super"),
             },
         );
         let constructors = vec![
@@ -2223,6 +2224,7 @@ impl<'a> Lowerer<'a> {
                 ExprKind::ConstructorCall {
                     type_name,
                     arguments: bx(arguments),
+                    special: None,
                 }
             }
             "update_expression" | "unary_update_expression" => {
@@ -2398,11 +2400,17 @@ impl<'a> Lowerer<'a> {
             let arguments = field(n, "arguments")
                 .map(|a| self.arguments(a))
                 .unwrap_or_else(|| Expr::new(Span::NONE, ExprKind::ArgumentList(vec![])));
+            let special = if self.text(f) == "this" {
+                "this"
+            } else {
+                "super"
+            };
             return Expr::new(
                 whole,
                 ExprKind::ConstructorCall {
                     type_name: "java.lang.Object".into(),
                     arguments: bx(arguments),
+                    special: Some(special),
                 },
             );
         }
@@ -2802,6 +2810,7 @@ fn init_method() -> MethodNode {
         ExprKind::ConstructorCall {
             type_name: "java.lang.Object".into(),
             arguments: bx(Expr::new(none, ExprKind::ArgumentList(vec![spread]))),
+            special: Some("super"),
         },
     );
     let body = Statement::new(

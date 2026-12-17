@@ -115,6 +115,24 @@ impl Services {
                 if m == "textDocument/hover" {
                     return self.hover(doc_uri, params);
                 }
+                if m == "textDocument/references" {
+                    if self.visitor.is_none() {
+                        return Some(Value::Array(vec![]));
+                    }
+                    return self.navigate(doc_uri, params, |nav, line, character| {
+                        nav.references(line, character)
+                    });
+                }
+                if m == "textDocument/rename" {
+                    if self.visitor.is_none() {
+                        return Some(serde_json::json!({"documentChanges": []}));
+                    }
+                    let new_name = params["newName"].as_str()?;
+                    let text_of = |u: &str| self.tracker.text(u).map(str::to_owned);
+                    return self.navigate(doc_uri, params, |nav, line, character| {
+                        nav.rename(line, character, new_name, &text_of)
+                    });
+                }
             }
             _ => {}
         }

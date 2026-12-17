@@ -1,7 +1,7 @@
 //! Every answer of a ported method in the recorded sessions (rust/app-cases/lsp/sessions,
 //! recorded from the Java server on JDK 21) must come out of `Services` fed the same client
 //! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition,
-//! unit 8's hover.
+//! unit 8's hover, unit 9's references (in any order) and rename.
 //! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
 //! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
@@ -14,7 +14,17 @@ use serde_json::{Value, json};
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
 /// Requests answered by Java on purpose (session, request ids), with why.
-const FALLBACK: &[(&str, std::ops::RangeInclusive<i64>, &str)] = &[];
+const FALLBACK: &[(&str, &[i64], &str)] = &[(
+    "Manual.references.cross_file",
+    &[
+        85, 87, 88, 89, 90, 91, 92, 93, 94, 95, 102, 103, 104, 105, 106, 107, 109, 111, 113, 115,
+        116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 133, 135, 136, 137, 138, 139,
+        140, 141, 142, 143, 150, 151, 152, 153, 154, 155, 157, 159, 161, 163, 164, 165, 166, 167,
+        168, 169, 170, 171, 172, 173, 174, 175,
+    ],
+    "after Shapes.groovy is edited, Drawing.groovy still points at its older nodes: a \
+     `new Sq(...)` there looks up constructors of a version the mirror does not hold",
+)];
 
 fn read_jsonl(p: &Path) -> Vec<Value> {
     fs::read_to_string(p)
@@ -65,7 +75,17 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// lsp-replay's normalization (ADR-003): lists whose order comes from Java hash maps compare in
+/// any order, a rename's document changes and their edits included.
 fn sorted(mut v: Value) -> Value {
+    if let Some(changes) = v.get_mut("documentChanges").and_then(Value::as_array_mut) {
+        for c in changes.iter_mut() {
+            if let Some(edits) = c.get_mut("edits").and_then(Value::as_array_mut) {
+                edits.sort_by_cached_key(Value::to_string);
+            }
+        }
+        changes.sort_by_cached_key(Value::to_string);
+    }
     if let Value::Array(a) = &mut v {
         a.sort_by_cached_key(Value::to_string);
     }
@@ -83,6 +103,14 @@ fn symbols_match_the_recorded_sessions() -> Result<(), String> {
 #[test]
 fn hovers_match_the_recorded_sessions() -> Result<(), String> {
     compare(&["textDocument/hover"], "hover")
+}
+
+#[test]
+fn references_and_renames_match_the_recorded_sessions() -> Result<(), String> {
+    compare(
+        &["textDocument/references", "textDocument/rename"],
+        "references and rename",
+    )
 }
 
 #[test]
@@ -114,6 +142,7 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
     let mut failures = Vec::new();
     let mut compared = 0;
     let mut left = 0;
+    let mut errors = 0;
     for (n, name) in names.iter().enumerate() {
         let client = read_jsonl(&dir.join(format!("{name}.client.jsonl")));
         let messages = wrap(&client);
@@ -158,13 +187,16 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
                 .iter()
                 .any(|(f, ids, _)| *f == name && ids.contains(&id));
             compared += 1;
-            let expected = server
+            let response = server
                 .iter()
-                .find(|s| s["id"] == json!(id) && s.get("method").is_none())
-                .map(|s| s["result"].clone())
-                .unwrap_or(Value::Null);
+                .find(|s| s["id"] == json!(id) && s.get("method").is_none());
+            let expected = response.map(|s| s["result"].clone()).unwrap_or(Value::Null);
+            // Java answered with an error: the mirror leaves it to Java, which sends it again
+            let java_failed = response.is_some_and(|s| s.get("error").is_some());
             let Some(mine) = answer else {
-                if fallback {
+                if java_failed {
+                    errors += 1;
+                } else if fallback {
                     left += 1;
                 } else {
                     failures.push(format!("{name} #{id}: left to Java"));
@@ -173,6 +205,9 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
             };
             if fallback {
                 failures.push(format!("{name} #{id}: answered, remove it from FALLBACK"));
+            }
+            if java_failed {
+                failures.push(format!("{name} #{id}: answered where Java failed"));
             }
             let mine: Value = serde_json::from_str(
                 &mine
@@ -194,8 +229,8 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
     }
     if failures.is_empty() {
         eprintln!(
-            "{} {what} answers match, {left} left to Java",
-            compared - left
+            "{} {what} answers match, {left} left to Java, {errors} Java errors passed through",
+            compared - left - errors
         );
         Ok(())
     } else {

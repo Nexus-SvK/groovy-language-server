@@ -182,6 +182,7 @@ fn ctor_call(type_name: &str, arguments: Expr) -> Expr {
     ex(ExprKind::ConstructorCall {
         type_name: type_name.into(),
         arguments: bx(arguments),
+        special: None,
     })
 }
 
@@ -621,6 +622,7 @@ impl CallWalker<'_, '_, '_> {
             ConstructorCall {
                 type_name,
                 arguments,
+                ..
             } => {
                 self.expr(arguments);
                 if self.anon_names.contains(type_name) {

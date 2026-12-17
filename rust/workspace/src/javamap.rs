@@ -43,6 +43,13 @@ impl<K: PartialEq, V> JavaMap<K, V> {
         self.entries.iter().find(|e| e.0 == *key).map(|e| &e.1)
     }
 
+    pub fn get_mut(&mut self, key: &K) -> Option<&mut V> {
+        self.entries
+            .iter_mut()
+            .find(|e| e.0 == *key)
+            .map(|e| &mut e.1)
+    }
+
     pub fn contains(&self, key: &K) -> bool {
         self.get(key).is_some()
     }

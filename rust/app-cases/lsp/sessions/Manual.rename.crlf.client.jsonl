@@ -1,0 +1,267 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy", "languageId": "groovy", "version": 1, "text": "class Base {\r\n    String baseProp\r\n    int baseField = 3\r\n    String hello(Object o) { \"o\" }\r\n}\r\n\r\nclass Item extends Base {\r\n    def name = \"n\"\r\n    Item next\r\n    def later = Item.make()\r\n    static Item make() { new Item() }\r\n    Item() {}\r\n    Item(String s) { name = s }\r\n    Item(Integer i) {}\r\n    String hello(String s) { s }\r\n    String hello(int i) { \"i\" }\r\n    String toString() { name }\r\n    def run(Item p, q = 1) {\r\n        def a = new Item(\"x\")\r\n        a.hello(\"s\"); a.hello(1); a.hello(new Object())\r\n        a.baseProp; a.baseField; a.next.name; a.@name\r\n        def b = Item.make()\r\n        b.toString()\r\n        def c = a.next\r\n        c.hello(2)\r\n        this.name; name; baseProp; later.hello(\"z\")\r\n        Item[] arr = [a]\r\n        arr[0].hello(\"q\")\r\n        [1, 2].each { it.toString() }\r\n        \"str\".trim().length()\r\n        new Item(5); new Base()\r\n        def d\r\n        d.foo(); p.hello(q); q.foo()\r\n        def (x, y) = [1, 2]\r\n        x.foo(); String.valueOf(1)\r\n        int[] nums = [1]\r\n        nums[0]\r\n    }\r\n}\r\n"}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 0, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 0, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 0, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 0, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 1, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 1, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 1, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 1, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 2, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 2, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 2, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 2, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 30}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 3, "character": 30}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 0}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 0}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 6}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 6}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 19}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 6, "character": 19}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 7, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 8, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 8, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 8, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 8, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 9, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 25}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 25}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 29}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 10, "character": 29}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 11, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 11, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 28}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 12, "character": 28}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 13, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 29}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 14, "character": 29}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 27}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 15, "character": 27}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 11}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 11}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 16, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 4}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 4}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 17, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 26}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 18, "character": 26}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 22}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 22}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 34}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 34}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 36}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 36}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 42}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 42}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 46}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 19, "character": 46}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 20}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 20}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 22}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 22}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 33}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 33}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 35}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 35}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 40}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 40}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 46}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 46}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 49}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 20, "character": 49}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 21, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 22, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 22, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 22, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 22, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 18}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 23, "character": 18}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 24, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 24, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 24, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 24, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 13}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 13}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 19}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 19}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 25}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 25}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 35}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 35}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 41}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 41}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 48}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 25, "character": 48}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 15}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 15}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 22}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 26, "character": 22}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 15}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 15}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 22}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 27, "character": 22}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 15}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 15}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 22}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 22}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 25}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 28, "character": 25}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 9}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 9}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 29, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 21}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 21}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 25}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 30, "character": 25}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 31, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 31, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 31, "character": 12}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 31, "character": 12}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 19}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 19}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 25}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 25}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 29}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 29}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 31}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 32, "character": 31}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 13}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 13}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 16}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 33, "character": 16}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 10}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 10}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 17}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 17}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 24}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 34, "character": 24}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 35, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 35, "character": 8}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 35, "character": 14}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 35, "character": 14}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/rename", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 36, "character": 8}, "newName": "renamed"}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Defs.groovy"}, "position": {"line": 36, "character": 8}, "context": {"includeDeclaration": true}}}

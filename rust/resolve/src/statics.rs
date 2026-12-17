@@ -7,9 +7,9 @@
 //! `ClassNodeUtils.hasPossibleStaticMethod` with property accessors Groovy will generate,
 //! `hasPossibleStaticProperty`), outer classes, closures, static methods, static imports and
 //! static star imports of methods. The forms that rewrite into other shapes (a static field or
-//! property called as a closure, accessor imports), a call inside `this(...)`/`super(...)`
-//! (which the AST does not tell from `new Object(...)`) where that would decide, and calls in
-//! traits are reported as `Unmodelled`: navigation leaves those files to Java.
+//! property called as a closure, accessor imports), an inner class's call in `this(...)` or
+//! `super(...)` that may reach its outer class, and calls in traits are reported as
+//! `Unmodelled`: navigation leaves those files to Java.
 
 use std::rc::Rc;
 
@@ -41,8 +41,8 @@ pub struct Call<'c> {
     pub constant_name: bool,
     /// Inside a static method.
     pub static_method: bool,
-    /// Inside the arguments of a `new Object(...)`, which may be `this(...)` or `super(...)`.
-    pub maybe_special: bool,
+    /// Inside the arguments of `this(...)` or `super(...)` (`inSpecialConstructorCall`).
+    pub special: bool,
     pub in_closure: bool,
 }
 
@@ -543,11 +543,7 @@ impl<'u, 'a> Statics<'u, 'a> {
 
     /// What StaticImportVisitor makes of the call.
     pub fn decide(&self, call: &Call, imports: &Imports) -> Outcome {
-        let plain = self.decide_with(call, imports, false);
-        if call.maybe_special && self.decide_with(call, imports, true) != plain {
-            return Outcome::Unmodelled;
-        }
-        plain
+        self.decide_with(call, imports, call.special)
     }
 }
 

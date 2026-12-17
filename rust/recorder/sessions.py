@@ -484,7 +484,10 @@ def every_position(name, text, methods=("definition", "typeDefinition")):
     for line_no, line in enumerate(text.split("\n")):
         for col in range(len(line) + 1):
             for method in methods:
-                out.append(req(method, name, {"line": line_no, "character": col}))
+                if method == "references":
+                    out.append(references(name, {"line": line_no, "character": col}))
+                else:
+                    out.append(req(method, name, {"line": line_no, "character": col}))
     return out
 
 
@@ -496,7 +499,12 @@ def every_word(name, text, methods=("definition", "typeDefinition")):
         before = text[:m.start()]
         pos = {"line": before.count("\n"), "character": len(before) - before.rfind("\n") - 1}
         for method in methods:
-            out.append(req(method, name, pos))
+            if method == "rename":
+                out.append(rename(name, pos, "renamed"))
+            elif method == "references":
+                out.append(references(name, pos))
+            else:
+                out.append(req(method, name, pos))
     return out
 
 
@@ -696,6 +704,25 @@ def sessions():
         + every_word("Drawing.groovy", DEF_MAIN, ("hover",))
         + [close("shapes/Shapes.groovy")]
         + every_word("Drawing.groovy", DEF_MAIN, ("hover",))
+    )
+    five = [("Defs.groovy", DEFS), ("Shapes.groovy", DEF_SHAPES), ("Script.groovy", DEF_SCRIPT),
+            ("demo/hover/Hovers.groovy", HOVERS), ("Idioms.groovy", IDIOMS)]
+    s["references.every_position"] = [open_(n, t) for n, t in five] + [
+        r for n, t in five for r in every_position(n, t, ("references",))]
+    s["rename.every_word"] = [open_(n, t) for n, t in five] + [
+        r for n, t in five for r in every_word(n, t, ("rename",))]
+    crlf = DEFS.replace("\n", "\r\n")
+    s["rename.crlf"] = [open_("Defs.groovy", crlf)] + every_word("Defs.groovy", DEFS, ("rename", "references"))
+    edited = DEF_LIB.replace("double area() { 0 }", "\n    double area() { 0 }")
+    s["references.cross_file"] = (
+        [open_("Drawing.groovy", DEF_MAIN), open_("shapes/Shapes.groovy", DEF_LIB)]
+        + every_word("Drawing.groovy", DEF_MAIN, ("references", "rename"))
+        + every_word("shapes/Shapes.groovy", DEF_LIB, ("references", "rename"))
+        + [change("shapes/Shapes.groovy", edited, 2)]
+        + every_word("shapes/Shapes.groovy", edited, ("references", "rename"))
+        + every_word("Drawing.groovy", DEF_MAIN, ("references",))
+        + [close("shapes/Shapes.groovy")]
+        + every_word("Drawing.groovy", DEF_MAIN, ("references", "rename"))
     )
     s["definition.shapes"] = [open_("Shapes.groovy", DEF_SHAPES)] + every_word("Shapes.groovy", DEF_SHAPES)
     return s

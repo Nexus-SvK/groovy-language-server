@@ -50,6 +50,10 @@ const UNITS: &[(&str, &[&str])] = &[
         &["textDocument/definition", "textDocument/typeDefinition"],
     ),
     ("HOVER", &["textDocument/hover"]),
+    (
+        "REFERENCES",
+        &["textDocument/references", "textDocument/rename"],
+    ),
 ];
 
 fn unit_enabled(name: &str) -> bool {
@@ -287,6 +291,10 @@ mod tests {
         assert_eq!(
             route(&json!({"id": 6, "method": "textDocument/hover"})),
             Route::Rust("HOVER")
+        );
+        assert_eq!(
+            route(&json!({"id": 7, "method": "textDocument/rename"})),
+            Route::Rust("REFERENCES")
         );
     }
 }

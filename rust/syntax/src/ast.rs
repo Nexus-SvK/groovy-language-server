@@ -322,6 +322,9 @@ pub enum ExprKind {
     ConstructorCall {
         type_name: String,
         arguments: Box<Expr>,
+        /// `this(...)` or `super(...)` in a constructor: Groovy's own `ClassNode.THIS` /
+        /// `ClassNode.SUPER`, named java.lang.Object.
+        special: Option<&'static str>,
     },
     /// `op` is the operator token text; `[` for subscripts.
     Binary {
