@@ -1,7 +1,7 @@
 # Handoff
 
 Load the `rust-anything` skill (whole-app flow), then read [MAP.md](MAP.md),
-[DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-025), [GLOSSARY.md](GLOSSARY.md) and the
+[DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-031), [GLOSSARY.md](GLOSSARY.md) and the
 [research/](research/) file for the unit you claim.
 
 ## Where the port stands (2026-12-17)
@@ -9,14 +9,16 @@ Load the `rust-anything` skill (whole-app flow), then read [MAP.md](MAP.md),
 - Units 0 to 12 are done: the server in rust/app runs without Java (ADR-025) and replays all 90
   recorded sessions (`cargo test` in rust/app runs that replay). The Java server stays as the
   reference and for recording sessions.
-- Not settled: `rust-anything obligations . --check` still lists 48 open items (42 Java static
-  methods as "exports", 6 unattested families). They are the user's to waive or attest; nothing
-  in the app's LSP contract depends on them.
-- Known gaps (ADR-025): cases `nav.rs` does not model reply with an internal error instead of
+- The port is done: `rust-anything obligations . --check` lists nothing (the user waived 42
+  exports, ADR-027 to ADR-029, and attested 6 families, ADR-030), and the lift is proved by the
+  90/90 session replay instead of `app lift`, which has no LSP front door (ADR-031).
+- Reshape pass done: navigation split by provider (`rust/workspace/src/nav/`), typed replies
+  (`Reply`), one cargo workspace (`rust/Cargo.toml`), typed node facts (`visitor::Facts`, ADR-026).
+- Known gaps (ADR-025): cases `nav/` does not model reply with an internal error instead of
   Java's answer: synthetic members Groovy generates, more than 31 nodes at a position, nested
   catch parameters, non-literal parameter defaults, `x.` with `new`/`class`/`this`/`super` on the
   next line (PENDING in both conformance tests).
-- `rust/workspace/src/nav.rs` is the navigation core; `GROOVYLS_NAV_DEBUG=1` prints where it gave
+- `rust/workspace/src/nav/` is the navigation core; `GROOVYLS_NAV_DEBUG=1` prints where it gave
   up, `GROOVYLS_SHOW=<session>` prints the answers `tests/sessions.rs` compares.
 - When a new session shows the mirror's AST differs from Java's, fix the resolver and regenerate
   the oracle (ADR-021): `python3 -I rust/resolve/oracle/corpus.py`, then
@@ -26,8 +28,8 @@ Load the `rust-anything` skill (whole-app flow), then read [MAP.md](MAP.md),
 - Java probes: a small Java program on the server's jar (as rust/resolve/oracle/ResolveDump.java
   does) can call `ASTNodeVisitor`, `GroovyASTUtils` or the compilation unit directly; that is how
   ADR-022's identity rules and ADR-025's diagnostics rules were found.
-- Next: settle the obligation registry with the user; then offer a reshape pass (one change at a
-  time, replay after each) and a check on live traffic (`rust-anything app shadow`).
+- Next: the VS Code extension is not type-checked or packaged (no node_modules); keep up with
+  upstream by recording new sessions from the Java server and replaying them (MAP.md).
 
 ## How to check
 

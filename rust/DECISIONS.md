@@ -395,3 +395,21 @@ Status: accepted (2026-12-17)
 Context: the ledger cannot prove these families complete (`export`: partial, 42 listed, 2 not listed; `command`: unknown, 0 listed, 2 not listed; `flag`: unknown, 0 listed, 2 not listed; `route`: unknown, 0 listed, 2 not listed; `env`: unknown, 0 listed, 2 not listed; `error-path`: unknown, 0 listed, 2 not listed)
 Decision: attested by a person, because the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)
 Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-031: The lift is proved by session replay, not by `app lift`
+Status: accepted (2026-12-17; by the user)
+Context: `rust-anything app lift` reads `rust/app/rust-anything.json`, which only `app front-door`
+writes, and knows only the front doors that command generates (a clap CLI, an axum HTTP server, a
+library crate). This server speaks LSP over stdio; its front door was written by hand from the
+start (ADR-001) and proved by recorded sessions (ADR-002), so the file never existed and `app
+lift` stops before any check. Generating a front door now would scaffold a CLI or HTTP app in
+rust/app, where the real server lives.
+Decision: The lift counts as done on the evidence of each check `app lift` would make: the
+fallback is gone (unit 12, `rust/app/src/server.rs` never starts Java); the pure binary replays
+all 90 recorded sessions (`rust/app/tests/replay.rs`, run by `cargo test --workspace`);
+`rust-anything obligations . --check` lists nothing (ADR-027 to ADR-030). The gate of each unit
+does not apply: the units are LSP features proved by session replay, with no rust-anything unit
+crates.
+Consequences: `app lift` is not run on this repository and the port is done without it. The
+replay test is the check that stands in for it, in CI and after every change; a new session that
+the Rust server does not match is a bug in the port.
