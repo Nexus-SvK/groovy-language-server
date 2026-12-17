@@ -55,6 +55,7 @@ const UNITS: &[(&str, &[&str])] = &[
         &["textDocument/references", "textDocument/rename"],
     ),
     ("SIGNATURE", &["textDocument/signatureHelp"]),
+    ("COMPLETION", &["textDocument/completion"]),
 ];
 
 fn unit_enabled(name: &str) -> bool {
@@ -276,7 +277,7 @@ mod tests {
         for m in [
             json!({"id": 1, "method": "initialize"}),
             json!({"method": "textDocument/didOpen"}),
-            json!({"id": 2, "method": "textDocument/completion"}),
+            json!({"id": 2, "method": "textDocument/formatting"}),
             json!({"id": 3, "result": null}),
         ] {
             assert_eq!(route(&m), Route::Java);
@@ -300,6 +301,10 @@ mod tests {
         assert_eq!(
             route(&json!({"id": 8, "method": "textDocument/signatureHelp"})),
             Route::Rust("SIGNATURE")
+        );
+        assert_eq!(
+            route(&json!({"id": 9, "method": "textDocument/completion"})),
+            Route::Rust("COMPLETION")
         );
     }
 }

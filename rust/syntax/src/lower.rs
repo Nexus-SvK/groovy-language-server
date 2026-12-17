@@ -158,6 +158,7 @@ impl<'a> Lowerer<'a> {
         for item in named_children(root) {
             match item.kind() {
                 "package_declaration" => {
+                    m.package_span = self.span(item);
                     if let Some(n) = named_children(item)
                         .into_iter()
                         .find(|c| c.kind() != "annotation")
@@ -248,6 +249,7 @@ impl<'a> Lowerer<'a> {
                 type_name: "java.lang.Object".into(),
                 arguments: bx(Expr::new(none, ExprKind::ArgumentList(vec![context]))),
                 special: Some("super"),
+                type_span: Span::NONE,
             },
         );
         let constructors = vec![
@@ -2191,7 +2193,9 @@ impl<'a> Lowerer<'a> {
                 let mut type_name = field(n, "type")
                     .map(|t| self.type_name(t))
                     .unwrap_or_default();
+                let mut type_span = field(n, "type").map_or(Span::NONE, |t| self.span(t));
                 if let Some(body) = field(n, "body") {
+                    type_span = self.span(body);
                     // `new T() { ... }`: an anonymous inner class `Outer$N`, spanning its body,
                     // with `T` as its written supertype.
                     let name = self.anonymous_name();
@@ -2225,6 +2229,7 @@ impl<'a> Lowerer<'a> {
                     type_name,
                     arguments: bx(arguments),
                     special: None,
+                    type_span,
                 }
             }
             "update_expression" | "unary_update_expression" => {
@@ -2411,6 +2416,7 @@ impl<'a> Lowerer<'a> {
                     type_name: "java.lang.Object".into(),
                     arguments: bx(arguments),
                     special: Some(special),
+                    type_span: Span::NONE,
                 },
             );
         }
@@ -2811,6 +2817,7 @@ fn init_method() -> MethodNode {
             type_name: "java.lang.Object".into(),
             arguments: bx(Expr::new(none, ExprKind::ArgumentList(vec![spread]))),
             special: Some("super"),
+            type_span: Span::NONE,
         },
     );
     let body = Statement::new(

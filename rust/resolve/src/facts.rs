@@ -247,6 +247,23 @@ impl Walker<'_, '_> {
         }
     }
 
+    /// `getUnresolvedName()` of a supertype reference (completion, not in the oracle): the name
+    /// as written, unless ResolveVisitor renamed it: a class of the same file found under the
+    /// module's package, or (unknown here, `null`) a nested class found by turning `.` into `$`.
+    fn unresolved_name(&self, written: &str, resolved: &Ty) -> Value {
+        let ctx = &self.unit.modules[self.module];
+        if !written.contains('.') && !ctx.package.is_empty() {
+            let full = format!("{}{written}", ctx.package);
+            if ctx.classes.contains(&full) {
+                return json!(full);
+            }
+        }
+        if written.contains('.') && resolved.name.contains('$') {
+            return Value::Null;
+        }
+        json!(written)
+    }
+
     fn class_modifiers(&self, c: &ClassNode) -> u32 {
         class_modifiers(&c.meta)
     }
@@ -379,19 +396,27 @@ impl Walker<'_, '_> {
                    // declared without a visibility keyword (navigation, not in the oracle)
                    "syntheticPublic": declared && !visibility}),
         );
+        // getFields() and getMethods(), synthetic members included (completion, not in the
+        // oracle)
+        let members = class_members(c);
+        self.put(key(&*c, kind), members);
         // A supertype reference that resolves takes the resolved name.
         if let Some(s) = c.super_class.as_mut() {
+            let unresolved = self.unresolved_name(&s.name, &sup);
             if sup.found {
                 s.name = sup.name.clone();
             }
-            let f = self.type_node_facts(&sup);
+            let mut f = self.type_node_facts(&sup);
+            f["unresolvedName"] = unresolved;
             self.put(key(&*s, "ClassNode"), f);
         }
         for (i, t) in c.interfaces.iter_mut().zip(&interfaces) {
+            let unresolved = self.unresolved_name(&i.name, t);
             if t.found {
                 i.name = t.name.clone();
             }
-            let f = self.type_node_facts(t);
+            let mut f = self.type_node_facts(t);
+            f["unresolvedName"] = unresolved;
             self.put(key(&*i, "ClassNode"), f);
         }
         self.scopes.push(Scope::default());
@@ -826,7 +851,18 @@ impl Walker<'_, '_> {
                 type_name,
                 arguments,
                 special,
+                type_span,
             } => {
+                if type_span.line != -1 {
+                    // where `getType()` is (completion, not in the oracle)
+                    let t = [
+                        type_span.line,
+                        type_span.column,
+                        type_span.last_line,
+                        type_span.last_column,
+                    ];
+                    self.put((addr, "ConstructorCallExpression"), json!({"typeSpan": t}));
+                }
                 if let Some(s) = special {
                     // which of Groovy's special class nodes (navigation, not in the oracle)
                     self.put((addr, "ConstructorCallExpression"), json!({"special": s}));
@@ -1353,6 +1389,50 @@ impl Walker<'_, '_> {
             });
         }
     }
+}
+
+/// A class's `getFields()` and `getMethods()` (constructors apart) with what completion shows:
+/// name, static, Groovydoc. A property's backing field is static with it and has its Groovydoc.
+fn class_members(c: &ClassNode) -> Value {
+    let flags_static =
+        |meta: &Meta| meta.has("static") || meta.flags.unwrap_or(0) & ACC_STATIC != 0;
+    let is_enum = c.meta.keyword.as_deref() == Some("enum");
+    // EnumVisitor's members carry no modifiers here: its constants and helpers are static, but
+    // next() and previous()
+    let enum_static_field = |f: &FieldNode| {
+        is_enum
+            && (matches!(f.name.as_str(), "MIN_VALUE" | "MAX_VALUE" | "$VALUES")
+                || (f.meta.modifiers.is_empty() && f.initial.is_none() && f.type_name == c.name))
+    };
+    let enum_static_method = |m: &MethodNode| {
+        is_enum && matches!(m.name.as_str(), "values" | "valueOf" | "$INIT" | "<clinit>")
+    };
+    let fields: Vec<Value> = c
+        .fields
+        .iter()
+        .map(|f| {
+            let property = c.properties.iter().find(|p| p.name == f.name);
+            let is_static = flags_static(&f.meta)
+                || enum_static_field(f)
+                || property.is_some_and(|p| p.meta.has("static"));
+            let doc = f
+                .meta
+                .doc
+                .clone()
+                .or_else(|| property.and_then(|p| p.meta.doc.clone()));
+            json!({"name": f.name, "static": is_static, "doc": doc})
+        })
+        .collect();
+    let methods: Vec<Value> = c
+        .methods
+        .iter()
+        .filter(|m| !m.is_constructor)
+        .map(|m| {
+            let is_static = flags_static(&m.meta) || enum_static_method(m) || m.name == "<clinit>";
+            json!({"name": m.name, "static": is_static, "doc": m.meta.doc})
+        })
+        .collect();
+    json!({"fields": fields, "methods": methods})
 }
 
 /// `getType()` of a default value that is a literal (navigation, not in the oracle); `None` for

@@ -317,3 +317,24 @@ navigation and symbols leave such files to Java. A lookup that reaches a class o
 again unseen is left to Java.
 Consequences: Signature help (unit 10) is answered in Rust. The trailing-dot lowering gap stays in
 `rust/resolve/tests/conformance.rs` PENDING until the lowering reads Groovy's command calls.
+
+## ADR-024: Completion follows Groovy's member lists and Java's name quirks
+Status: accepted (2026-12-17)
+Context: `CompletionProvider` reads more of the AST than the other providers: a class's whole
+`getFields()` and `getMethods()` (backing fields of properties and Groovy's generated members
+included), declared variables per scope, a supertype reference's `getUnresolvedName()`, the
+created type's position in `new X(...)`, the package node, and the ClassGraph scan of the class
+path (`rust/classpath/src/index.rs`, ADR-013).
+Decision: The resolver dumps these as navigation facts (not in the oracle): `fields` and `methods`
+of every class (static flags as Groovy sets them, EnumVisitor's members by name), a supertype
+reference's `unresolvedName` (as written, except that ResolveVisitor renames a class of the same
+file found under the module's package; a nested class found through `$` is unknown, `null`, and
+left to Java), `typeSpan` of constructor calls, and the module's `package` and `packageSpan`.
+`nav.rs` ports the provider with Java's quirks: properties never listed for a member access,
+`detail` of a class in the default package is `""` and still gets an import edit, the module's
+package keeps Groovy's trailing dot so the same-package check never matches, an import has no
+enclosing module (ADR-022). The workspace class list comes in a HashMap order the mirror does
+not model: when names repeat, or the 1000-name cap could be reached inside it, Java answers.
+Consequences: completion answers are compared as sets (ADR-003). Completion of an empty or very
+short prefix returns up to 1000 class items: the recorded sessions sample such positions rather
+than taking every position.

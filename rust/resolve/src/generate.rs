@@ -183,6 +183,7 @@ fn ctor_call(type_name: &str, arguments: Expr) -> Expr {
         type_name: type_name.into(),
         arguments: bx(arguments),
         special: None,
+        type_span: Span::NONE,
     })
 }
 

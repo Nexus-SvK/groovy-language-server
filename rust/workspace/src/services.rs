@@ -39,6 +39,8 @@ pub struct Services {
     classpath: Option<Vec<String>>,
     jdk: Option<Jdk>,
     cp: Option<(Vec<PathBuf>, ClassPath)>,
+    /// The ClassGraph scan of the class path, built on first use for it.
+    index: std::cell::RefCell<Option<(Vec<PathBuf>, std::rc::Rc<groovyls_classpath::ClassIndex>)>>,
 }
 
 impl Services {
@@ -53,6 +55,7 @@ impl Services {
             classpath: None,
             jdk,
             cp: None,
+            index: std::cell::RefCell::new(None),
         }
     }
 
@@ -190,7 +193,7 @@ impl Services {
         let answer = if method == "textDocument/signatureHelp" {
             self.signature_help(doc_uri, params)
         } else {
-            None
+            self.completion(doc_uri, params)
         };
         if let Some(text) = original {
             let change = serde_json::json!({"text": text});
@@ -199,6 +202,24 @@ impl Services {
             }
         }
         answer
+    }
+
+    /// `CompletionProvider`, with the class index of the current class path.
+    fn completion(&self, doc_uri: &str, params: &Value) -> Option<Value> {
+        let (entries, cp) = self.cp.as_ref()?;
+        let fresh = self
+            .index
+            .borrow()
+            .as_ref()
+            .is_none_or(|(e, _)| e != entries);
+        if fresh {
+            let index = groovyls_classpath::ClassIndex::build(cp).ok()?;
+            *self.index.borrow_mut() = Some((entries.clone(), std::rc::Rc::new(index)));
+        }
+        let index = self.index.borrow().as_ref().map(|(_, i)| i.clone());
+        self.navigate(doc_uri, params, |nav, line, character| {
+            nav.completion(line, character, index.as_deref())
+        })
     }
 
     /// `SignatureHelpProvider`.

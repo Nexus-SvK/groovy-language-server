@@ -1,7 +1,8 @@
 //! Every answer of a ported method in the recorded sessions (rust/app-cases/lsp/sessions,
 //! recorded from the Java server on JDK 21) must come out of `Services` fed the same client
 //! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition,
-//! unit 8's hover, unit 9's references (in any order) and rename, unit 10's signature help.
+//! unit 8's hover, unit 9's references (in any order) and rename, unit 10's signature help,
+//! unit 11's completion (items in any order).
 //! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
 //! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
@@ -15,6 +16,16 @@ const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
 /// Requests answered by Java on purpose (session, request ids, none for all), with why.
 const FALLBACK: &[(&str, &[i64], &str)] = &[
+    (
+        "GroovyServicesCompletionTests.testMemberAccessOnLocalVariableWithExistingMethodCallExpressionOnNextLine",
+        &[2],
+        "`localVar.` with a call on the next line: a trailing dot (ADR-023)",
+    ),
+    (
+        "GroovyServicesCompletionTests.testMemberAccessOnLocalVariableWithExistingVariableExpressionOnNextLine",
+        &[2],
+        "`localVar.` with a variable on the next line: a trailing dot (ADR-023)",
+    ),
     (
         "Manual.completion.broken",
         &[],
@@ -101,6 +112,9 @@ fn sorted(mut v: Value) -> Value {
         }
         changes.sort_by_cached_key(Value::to_string);
     }
+    if let Some(items) = v.get_mut("items").and_then(Value::as_array_mut) {
+        items.sort_by_cached_key(Value::to_string);
+    }
     if let Value::Array(a) = &mut v {
         a.sort_by_cached_key(Value::to_string);
     }
@@ -131,6 +145,11 @@ fn references_and_renames_match_the_recorded_sessions() -> Result<(), String> {
 #[test]
 fn signature_help_matches_the_recorded_sessions() -> Result<(), String> {
     compare(&["textDocument/signatureHelp"], "signature help")
+}
+
+#[test]
+fn completion_matches_the_recorded_sessions() -> Result<(), String> {
+    compare(&["textDocument/completion"], "completion")
 }
 
 #[test]

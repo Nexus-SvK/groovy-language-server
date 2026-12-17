@@ -253,6 +253,18 @@ pub fn dump(c: &Compiled) -> Value {
                     if e.kind == "ModuleNode" && f.module.as_ref().is_some_and(|m| m.trailing_dot) {
                         n.insert("unmodelled".into(), json!(true));
                     }
+                    // the package node's position (completion, not in the oracle)
+                    if e.kind == "ModuleNode"
+                        && let Some(m) = f.module.as_ref()
+                        && m.package_span.line != -1
+                    {
+                        let p = m.package_span;
+                        n.insert(
+                            "packageSpan".into(),
+                            json!([p.line, p.column, p.last_line, p.last_column]),
+                        );
+                        n.insert("package".into(), json!(m.package));
+                    }
                     if let Some(facts) = f.facts.get(&e.key) {
                         n.extend(facts.clone());
                     }

@@ -14,6 +14,13 @@ pub struct Span {
     pub last_column: i32,
 }
 
+/// No position (`-1` everywhere), as Groovy has for generated nodes.
+impl Default for Span {
+    fn default() -> Self {
+        Span::NONE
+    }
+}
+
 impl Span {
     /// No position (generated code).
     pub const NONE: Span = Span {
@@ -67,6 +74,8 @@ pub struct Module {
     /// (`b.def(c = ...)`); tree-sitter reads a declaration or two statements, so this module's
     /// shape may differ from Groovy's.
     pub trailing_dot: bool,
+    /// The package declaration's position (`ModuleNode.getPackage()`), none without one.
+    pub package_span: Span,
 }
 
 /// An `import`; `text` is `ImportNode.getText()`.
@@ -330,6 +339,8 @@ pub enum ExprKind {
         /// `this(...)` or `super(...)` in a constructor: Groovy's own `ClassNode.THIS` /
         /// `ClassNode.SUPER`, named java.lang.Object.
         special: Option<&'static str>,
+        /// The position of `getType()` (the created name, or an anonymous class's body).
+        type_span: Span,
     },
     /// `op` is the operator token text; `[` for subscripts.
     Binary {

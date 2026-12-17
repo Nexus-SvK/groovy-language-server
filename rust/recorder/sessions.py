@@ -780,6 +780,36 @@ def sessions():
         + every_word("Drawing.groovy", DEF_MAIN, ("definition", "hover"))
         + every_word("shapes/Shapes.groovy", DEF_LIB, ("references",))
     )
+    def word_points(name, text, offsets):
+        import re
+        out = []
+        for m in re.finditer(r"[A-Za-z_$][A-Za-z0-9_$]*", text):
+            for d in offsets:
+                k = m.start() + d if d >= 0 else m.end()
+                # a short prefix lists up to 1000 classes per answer, an import every class
+                line_text = text[text.rfind("\n", 0, m.start()) + 1:].split("\n")[0]
+                if k > m.end() or k - m.start() < 3 and d != 2 or line_text.startswith(("import", "package")):
+                    continue
+                before = text[:k]
+                pos = {"line": before.count("\n"), "character": len(before) - before.rfind("\n") - 1}
+                out.append(completion(name, pos))
+        return out
+    four = [("Defs.groovy", DEFS), ("demo/hover/Hovers.groovy", HOVERS), ("Script.groovy", DEF_SCRIPT),
+            ("Shapes.groovy", DEF_SHAPES)]
+    # word ends of words of three letters or more, and a few two-letter prefixes: a short prefix
+    # lists up to 1000 classes per answer, which makes the recording large
+    s["completion.words"] = [open_(n, t) for n, t in four] + [
+        r for n, t in four for r in word_points(n, t, (-1,))] + word_points("Defs.groovy", DEFS, (2,))[:5]
+    s["completion.empty_prefix"] = [open_(n, t) for n, t in four] + [
+        completion("Defs.groovy", at(DEFS, "def a = new", 0, 0)),
+        completion("Defs.groovy", at(DEFS, "        def b", 0, 0)),
+        completion("demo/hover/Hovers.groovy", at(HOVERS, "import java", 0, 7)),
+        completion("demo/hover/Hovers.groovy", at(HOVERS, "extends Shape", 0, 8)),
+        completion("demo/hover/Hovers.groovy", at(HOVERS, "implements Drawable", 0, 11)),
+        completion("Script.groovy", at(DEF_SCRIPT, "total.toString", 0, 6)),
+        completion("Defs.groovy", at(DEFS, "Item.make()", 0, 5)),
+        completion("Defs.groovy", at(DEFS, "new Item(5)", 0, 4)),
+    ]
     s["definition.shapes"] = [open_("Shapes.groovy", DEF_SHAPES)] + every_word("Shapes.groovy", DEF_SHAPES)
     return s
 
