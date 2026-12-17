@@ -1,0 +1,1 @@
+{"file":"b0166_s_Completion_CompletionForLoca_cut.groovy","error":{"line":7,"column":1,"lastLine":7,"lastColumn":2,"fatal":false,"message":"Unexpected input: '{\\n      loc\\n    }\\n'"},"errors":[{"line":7,"column":1,"lastLine":7,"lastColumn":2,"fatal":false,"message":"Unexpected input: '{\\n      loc\\n    }\\n' @ line 7, column 1."}],"nodes":[]}

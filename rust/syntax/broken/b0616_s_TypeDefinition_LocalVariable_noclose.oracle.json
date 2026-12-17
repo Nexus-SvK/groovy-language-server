@@ -1,0 +1,1 @@
+{"file":"b0616_s_TypeDefinition_LocalVariable_noclose.groovy","error":{"line":4,"column":27,"lastLine":4,"lastColumn":28,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":4,"column":27,"lastLine":4,"lastColumn":28,"fatal":false,"message":"Unexpected input: '{' @ line 4, column 27."}],"nodes":[]}

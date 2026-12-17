@@ -1,0 +1,1 @@
+{"file":"b0042_h_expressions_op.groovy","error":{"line":32,"column":9,"lastLine":32,"lastColumn":10,"fatal":false,"message":"Unexpected input: '[0] + \\n        def'"},"errors":[{"line":32,"column":9,"lastLine":32,"lastColumn":10,"fatal":false,"message":"Unexpected input: '[0] + \\n        def' @ line 32, column 9."}],"nodes":[]}

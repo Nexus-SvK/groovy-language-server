@@ -1,0 +1,3 @@
+class TypeDefinitions {
+  TypeDefinitions memberVar.
+}

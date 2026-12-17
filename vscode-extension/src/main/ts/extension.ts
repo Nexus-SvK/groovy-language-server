@@ -136,19 +136,19 @@ function startLanguageServer() {
           },
           outputChannel: groovyOutputChannel
         };
-        let args = [
-          "-jar",
-          path.resolve(
-            extensionContext.extensionPath,
-            "bin",
-            "groovy-language-server-all.jar"
-          ),
-        ];
-        //uncomment to allow a debugger to attach to the language server
-        //args.unshift("-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005,quiet=y");
+        // the server is a native binary; it reads JDK classes from the Java it is given
+        let server = path.resolve(
+          extensionContext.extensionPath,
+          "bin",
+          process.platform === "win32"
+            ? "groovy-language-server.exe"
+            : "groovy-language-server"
+        );
+        let javaHome = path.dirname(path.dirname(javaPath));
         let executable: Executable = {
-          command: javaPath,
-          args: args,
+          command: server,
+          args: [],
+          options: { env: { ...process.env, JAVA_HOME: javaHome } },
         };
         languageClient = new LanguageClient(
           "groovy",

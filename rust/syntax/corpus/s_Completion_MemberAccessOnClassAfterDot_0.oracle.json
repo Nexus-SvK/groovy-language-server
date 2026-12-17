@@ -1,0 +1,1 @@
+{"file":"s_Completion_MemberAccessOnClassAfterDot_0.groovy","error":{"line":3,"column":15,"lastLine":3,"lastColumn":16,"fatal":false,"message":"Unexpected input: '.'"},"errors":[{"line":3,"column":15,"lastLine":3,"lastColumn":16,"fatal":false,"message":"Unexpected input: '.' @ line 3, column 15."}],"nodes":[]}

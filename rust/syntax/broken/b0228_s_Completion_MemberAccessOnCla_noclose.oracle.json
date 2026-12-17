@@ -1,0 +1,1 @@
+{"file":"b0228_s_Completion_MemberAccessOnCla_noclose.groovy","error":{"line":5,"column":10,"lastLine":5,"lastColumn":11,"fatal":false,"message":"Unexpected input: 'static'"},"errors":[{"line":5,"column":10,"lastLine":5,"lastColumn":11,"fatal":false,"message":"Unexpected input: 'static' @ line 5, column 10."}],"nodes":[]}

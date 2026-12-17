@@ -1,0 +1,2 @@
+class TypeDefinitions {
+  public TypeDefinitions() {

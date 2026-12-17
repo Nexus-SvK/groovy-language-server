@@ -1,0 +1,2 @@
+{"method":"textDocument/didOpen","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy","languageId":"groovy","version":1,"text":"class SignatureHelp {\n  public SignatureHelp() {\n    method(\n  }\n  public void method(int param0, String param1) {}\n}"}}}
+{"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy"},"position":{"line":2,"character":11}}}

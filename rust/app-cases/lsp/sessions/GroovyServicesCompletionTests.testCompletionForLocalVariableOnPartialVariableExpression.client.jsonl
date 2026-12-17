@@ -1,0 +1,2 @@
+{"method":"textDocument/didOpen","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy","languageId":"groovy","version":1,"text":"class Completion {\n  public void testMethod(String paramName) {\n    String localVar\n    loc\n  }\n}"}}}
+{"method":"textDocument/completion","params":{"textDocument":{"uri":"{root}/./src/main/groovy/Completion.groovy"},"position":{"line":3,"character":7}}}

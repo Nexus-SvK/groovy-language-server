@@ -1,0 +1,77 @@
+[[waive]]
+adr = "ADR-027"
+date = "2026-12-17"
+reason = "main is the whole server: the 90 recorded LSP sessions in rust/app-cases/lsp/sessions run it, and the Rust server replays them 90/90 (rust/app/tests/replay.rs); the registry cannot bind LSP session cases"
+items = ["export:src/main/java/net/prominic/groovyls/GroovyLanguageServer.java#main"]
+
+[[waive]]
+adr = "ADR-028"
+date = "2026-12-17"
+reason = "test oracle tools and fixtures written for the port under rust/*/oracle/ to produce ground truth for the conformance tests; not part of the Groovy Language Server"
+items = ["export:rust/classpath/oracle/ClassOracle.java#main", "export:rust/classpath/oracle/fixture/src/fixture/Generic.java#multi", "export:rust/classpath/oracle/fixture/src/fixture/Named.java#add", "export:rust/grammar/oracle/AtnDump.java#main", "export:rust/grammar/oracle/AtnStructure.java#main", "export:rust/grammar/oracle/CharTables.java#main", "export:rust/grammar/oracle/ParseTrace.java#main", "export:rust/grammar/oracle/TokenDump.java#main", "export:rust/resolve/oracle/ResolveDump.java#main", "export:rust/syntax/oracle/AstDump.java#main"]
+
+[[waive]]
+adr = "ADR-029"
+date = "2026-12-17"
+reason = "internal static helpers of the Java server, not a public API: callers reach them only through LSP requests, which the 90 recorded sessions in rust/app-cases/lsp/sessions exercise and the Rust server replays 90/90 (rust/app/tests/replay.rs)"
+items = ["export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#findAddImportRange", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getDefinition", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getEnclosingNodeOfType", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getFieldFromExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getFieldsForLeftSideOfPropertyExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getMethodFromCallExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getMethodOverloadsFromCallExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getMethodsForLeftSideOfPropertyExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getPropertiesForLeftSideOfPropertyExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getPropertyFromExpression", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getReferences", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getTypeDefinition", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovyASTUtils.java#getTypeOfNode", "export:src/main/java/net/prominic/groovyls/compiler/util/GroovydocUtils.java#groovydocToMarkdownDescription", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#astNodeToCompletionItemKind", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#astNodeToLocation", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#astNodeToRange", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#astNodeToSymbolInformation", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#astNodeToSymbolKind", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#createGroovyPosition", "export:src/main/java/net/prominic/groovyls/util/GroovyLanguageServerUtils.java#syntaxExceptionToRange", "export:src/main/java/net/prominic/groovyls/util/GroovyNodeToStringUtils.java#classToString", "export:src/main/java/net/prominic/groovyls/util/GroovyNodeToStringUtils.java#constructorToString", "export:src/main/java/net/prominic/groovyls/util/GroovyNodeToStringUtils.java#methodToString", "export:src/main/java/net/prominic/groovyls/util/GroovyNodeToStringUtils.java#parametersToString", "export:src/main/java/net/prominic/groovyls/util/GroovyNodeToStringUtils.java#variableToString", "export:src/main/java/net/prominic/lsp/utils/Positions.java#getOffset", "export:src/main/java/net/prominic/lsp/utils/Positions.java#valid", "export:src/main/java/net/prominic/lsp/utils/Ranges.java#contains", "export:src/main/java/net/prominic/lsp/utils/Ranges.java#getSubstring", "export:src/main/java/net/prominic/lsp/utils/Ranges.java#intersect"]
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "export"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "partial"
+obligations = 42
+unlisted = 2
+fingerprint = "ba1c8d716b543247"
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "command"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "unknown"
+obligations = 0
+unlisted = 2
+fingerprint = "73a4fdc025993320"
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "flag"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "unknown"
+obligations = 0
+unlisted = 2
+fingerprint = "73a4fdc025993320"
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "route"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "unknown"
+obligations = 0
+unlisted = 2
+fingerprint = "73a4fdc025993320"
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "env"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "unknown"
+obligations = 0
+unlisted = 2
+fingerprint = "73a4fdc025993320"
+
+[[attest]]
+adr = "ADR-030"
+date = "2026-12-17"
+family = "error-path"
+reason = "the server's interface is LSP over stdio, covered by the 90 recorded sessions in rust/app-cases/lsp/sessions that the Rust server replays 90/90; main reads no arguments; src/main/java reads no environment variables or system properties; there are no HTTP routes; the sessions cover the error replies, compared by code and message (ADR-025)"
+state = "unknown"
+obligations = 0
+unlisted = 2
+fingerprint = "73a4fdc025993320"

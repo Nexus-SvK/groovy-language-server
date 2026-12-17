@@ -1,0 +1,19 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy", "languageId": "groovy", "version": 1, "text": "package demo\n\nimport java.time.LocalDate\n\n/**\n * Greets people.\n */\nclass Greeter {\n    String name\n    int count = 0\n    static final String PREFIX = \"Hi\"\n\n    /**\n     * Says hello.\n     * @param who the person\n     */\n    String greet(String who, int times = 1) {\n        def msg = \"${PREFIX} $who from ${name}\"\n        (1..times).each { i -> count++ }\n        return msg\n    }\n\n    List<String> names(List<String> xs) {\n        xs.collect { it.toUpperCase() }.findAll { it.size() > 2 }\n    }\n}\n\ndef g = new Greeter(name: \"bob\")\nprintln g.greet(\"ann\")\ng.names([\"a\", \"bcd\"]).each { println it }\ndef today = LocalDate.now()\ndef n = 1\ndef big = 1.5\ndef s = 'single' + /slashy/\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 7, "character": 8}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 16, "character": 12}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 16, "character": 25}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 17, "character": 13}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 10, "character": 25}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 27, "character": 4}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 28, "character": 11}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 30, "character": 5}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 31, "character": 4}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 32, "character": 5}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 33, "character": 4}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 18, "character": 32}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 23, "character": 21}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 30, "character": 14}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 22, "character": 18}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 18, "character": 26}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 28, "character": 2}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Idioms.groovy"}, "position": {"line": 0, "character": 2}}}

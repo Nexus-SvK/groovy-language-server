@@ -1,0 +1,1 @@
+{"file":"s_Completion_MemberAccessOnLocalArrayAfterDot_0.groovy","error":{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: '[0].\\n  }'"},"errors":[{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: '[0].\\n  }' @ line 5, column 3."}],"nodes":[]}

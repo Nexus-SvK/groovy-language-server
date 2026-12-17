@@ -1,0 +1,1 @@
+{"file":"b0164_s_Completion_CompletionForLoca_noclose.groovy","error":{"line":7,"column":3,"lastLine":7,"lastColumn":4,"fatal":false,"message":"Unexpected input: '{\\n      loc\\n    }\\n  }'"},"errors":[{"line":7,"column":3,"lastLine":7,"lastColumn":4,"fatal":false,"message":"Unexpected input: '{\\n      loc\\n    }\\n  }' @ line 7, column 3."}],"nodes":[]}

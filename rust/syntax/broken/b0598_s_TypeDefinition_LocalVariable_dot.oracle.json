@@ -1,0 +1,1 @@
+{"file":"b0598_s_TypeDefinition_LocalVariable_dot.groovy","error":{"line":4,"column":15,"lastLine":4,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'localVar. ='"},"errors":[{"line":4,"column":15,"lastLine":4,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'localVar. =' @ line 4, column 15."}],"nodes":[]}

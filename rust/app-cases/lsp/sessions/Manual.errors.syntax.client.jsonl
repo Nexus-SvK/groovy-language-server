@@ -1,0 +1,7 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Broken.groovy", "languageId": "groovy", "version": 1, "text": "class Broken {\n    void run() {\n        def x = (1 +\n    }\n}\n"}}}
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy", "languageId": "groovy", "version": 1, "text": "package zoo\n\nclass Dog extends Animal implements Comparable<Dog> {\n    int age\n    String sound() { \"woof\" }\n    int compareTo(Dog other) { age <=> other.age }\n}\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Broken.groovy"}, "position": {"line": 1, "character": 10}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Broken.groovy"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/zoo/Dog.groovy"}, "position": {"line": 4, "character": 12}}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Broken.groovy", "version": 2}, "contentChanges": [{"text": "class Broken {\n    void run() {\n        def x = (1 +\n    }\n}\n"}]}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Broken.groovy"}, "position": {"line": 1, "character": 10}}}

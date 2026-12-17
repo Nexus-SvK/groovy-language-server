@@ -1,0 +1,4 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Complete.groovy", "languageId": "groovy", "version": 1, "text": "import java.util.concurrent.ConcurrentHashMap\n\nclass Complete {\n    String text = \"abc\"\n    void run() {\n        def local = new ArrayList<String>()\n        text.\n    }\n}\n"}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Complete.groovy"}, "position": {"line": 6, "character": 13}, "context": {"triggerKind": 1}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Complete.groovy"}, "position": {"line": 5, "character": 15}, "context": {"triggerKind": 1}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Complete.groovy"}, "position": {"line": 0, "character": 38}, "context": {"triggerKind": 1}}}

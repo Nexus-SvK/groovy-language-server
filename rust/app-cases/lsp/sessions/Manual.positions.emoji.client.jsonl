@@ -1,0 +1,5 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Emoji.groovy", "languageId": "groovy", "version": 1, "text": "class Emoji {\n    String face = \"😀😀\"; int after = 1\n    int other() { after + 1 }\n}\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Emoji.groovy"}, "position": {"line": 1, "character": 31}}}
+{"method": "textDocument/definition", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Emoji.groovy"}, "position": {"line": 2, "character": 19}}}
+{"method": "textDocument/references", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Emoji.groovy"}, "position": {"line": 1, "character": 31}, "context": {"includeDeclaration": true}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Emoji.groovy"}}}

@@ -1,0 +1,3 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Script.groovy", "languageId": "groovy", "version": 1, "text": "def helper(int a) { a * 2 }\nint twice(x) { x * 2 }\ndef v = helper(1)\nprintln twice(v)\nclass InScript { def m() {} }\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Script.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}

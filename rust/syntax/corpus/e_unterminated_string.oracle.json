@@ -1,0 +1,1 @@
+{"file":"e_unterminated_string.groovy","error":{"line":1,"column":9,"lastLine":1,"lastColumn":10,"fatal":true,"message":"Unexpected character: '\"'"},"errors":[{"line":1,"column":9,"lastLine":1,"lastColumn":10,"fatal":true,"message":"Unexpected character: '\"' @ line 1, column 9."}],"nodes":[]}

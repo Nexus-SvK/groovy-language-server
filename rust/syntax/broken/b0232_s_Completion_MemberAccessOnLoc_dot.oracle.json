@@ -1,0 +1,1 @@
+{"file":"b0232_s_Completion_MemberAccessOnLoc_dot.groovy","error":{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: 'localVar.\\n    localVar[0].\\n  }'"},"errors":[{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: 'localVar.\\n    localVar[0].\\n  }' @ line 5, column 3."}],"nodes":[]}

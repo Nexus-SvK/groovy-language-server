@@ -1,0 +1,1 @@
+{"file":"b0274_s_Completion_MemberAccessOnMem_noclose.groovy","error":{"line":3,"column":22,"lastLine":3,"lastColumn":23,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":3,"column":22,"lastLine":3,"lastColumn":23,"fatal":false,"message":"Unexpected input: '{' @ line 3, column 22."}],"nodes":[]}

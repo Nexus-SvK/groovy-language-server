@@ -1,0 +1,4 @@
+# The Rust Groovy language server and the crates it is built from (MAP.md).
+[workspace]
+members = ["app", "classpath", "grammar", "lsp-replay", "resolve", "syntax", "workspace"]
+resolver = "3"

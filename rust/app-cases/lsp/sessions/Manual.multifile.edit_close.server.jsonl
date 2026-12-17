@@ -1,0 +1,6 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":[{"range":{"end":{"character":29,"line":4},"start":{"character":4,"line":4}},"uri":"{root}/src/main/groovy/zoo/Dog.groovy"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"range":{"end":{"character":29,"line":4},"start":{"character":4,"line":4}},"uri":"{root}/src/main/groovy/zoo/Dog.groovy"}]}
+{"id":4,"jsonrpc":"2.0","result":[{"containerName":"zoo.Kennel","kind":8,"location":{"range":{"end":{"character":23,"line":3},"start":{"character":4,"line":3}},"uri":"{root}/src/main/groovy/zoo/Kennel.groovy"},"name":"dogs"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"containerName":"zoo.Animal","kind":6,"location":{"range":{"end":{"character":5,"line":7},"start":{"character":4,"line":5}},"uri":"{root}/src/main/groovy/zoo/Animal.groovy"},"name":"summary"}]}
+{"id":6,"jsonrpc":"2.0","result":{}}

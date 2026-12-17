@@ -1,0 +1,11 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":[{"range":{"end":{"character":5,"line":20},"start":{"character":4,"line":16}},"uri":"{root}/src/main/groovy/Idioms.groovy"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"range":{"end":{"character":27,"line":16},"start":{"character":17,"line":16}},"uri":"{root}/src/main/groovy/Idioms.groovy"}]}
+{"id":4,"jsonrpc":"2.0","result":[{"range":{"end":{"character":15,"line":8},"start":{"character":4,"line":8}},"uri":"{root}/src/main/groovy/Idioms.groovy"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"range":{"end":{"character":5,"line":27},"start":{"character":4,"line":27}},"uri":"{root}/src/main/groovy/Idioms.groovy"}]}
+{"id":6,"jsonrpc":"2.0","result":[]}
+{"id":7,"jsonrpc":"2.0","result":[{"range":{"end":{"character":17,"line":9},"start":{"character":4,"line":9}},"uri":"{root}/src/main/groovy/Idioms.groovy"}]}
+{"id":8,"jsonrpc":"2.0","result":[]}
+{"id":9,"jsonrpc":"2.0","result":[]}
+{"id":10,"jsonrpc":"2.0","result":[]}
+{"id":11,"jsonrpc":"2.0","result":{}}

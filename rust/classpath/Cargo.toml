@@ -1,0 +1,24 @@
+[package]
+name = "groovyls-classpath"
+version = "0.1.0"
+edition = "2024"
+description = "Reads JDK and classpath class files for the Groovy language server front end (unit 3, ADR-008, ADR-013)"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cafebabe = "0.9.0"
+flate2 = "1.1.11"
+serde_json = "1.0.157"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[dev-dependencies]
+serde_json = "1.0.157"

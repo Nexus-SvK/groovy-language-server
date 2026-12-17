@@ -1,0 +1,3 @@
+class Alpha {
+    def a() {}
+}

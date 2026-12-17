@@ -1,0 +1,81 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Shape\n```"}}}
+{"id":3,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Shape\n```"}}}
+{"id":4,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Shape\n```"}}}
+{"id":5,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Square extends Shape\n```"}}}
+{"id":6,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Square extends Shape\n```"}}}
+{"id":7,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Square extends Shape\n```"}}}
+{"id":8,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Square extends Shape\n```"}}}
+{"id":9,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Square extends Shape\n```"}}}
+{"id":10,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nclass Drawing\n```"}}}
+{"id":11,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nclass Drawing\n```"}}}
+{"id":12,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":13,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":14,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":15,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare first\n```"}}}
+{"id":16,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare first\n```"}}}
+{"id":17,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject draw()\n```"}}}
+{"id":18,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject draw()\n```"}}}
+{"id":19,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage java.lang\npublic class Object\n```"}}}
+{"id":20,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":21,"jsonrpc":"2.0","result":null}
+{"id":22,"jsonrpc":"2.0","result":null}
+{"id":23,"jsonrpc":"2.0","result":null}
+{"id":24,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":25,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic double area()\n```"}}}
+{"id":26,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":27,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic Shape copy()\n```"}}}
+{"id":28,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nString label\n```"}}}
+{"id":29,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate Square first\n```"}}}
+{"id":30,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\ndouble side\n```"}}}
+{"id":31,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":32,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate String label\n```"}}}
+{"id":33,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\nclass Shape\n```"}}}
+{"id":34,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nShape t\n```"}}}
+{"id":35,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":36,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic Shape copy()\n```"}}}
+{"id":37,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nShape t\n```"}}}
+{"id":38,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npublic double area()\n```"}}}
+{"id":39,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate List shapes\n```"}}}
+{"id":40,"jsonrpc":"2.0","result":null}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"message":"unable to resolve class shapes.Shape\n @ line 1, column 1.","range":{"end":{"character":19,"line":0},"start":{"character":0,"line":0}},"severity":2},{"message":"unable to resolve class shapes.Square\n @ line 2, column 1.","range":{"end":{"character":26,"line":1},"start":{"character":0,"line":1}},"severity":2}],"uri":"{root}/src/main/groovy/Drawing.groovy"}}
+{"id":41,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Shape\n```"}}}
+{"id":42,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Shape\n```"}}}
+{"id":43,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Shape\n```"}}}
+{"id":44,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Square\n```"}}}
+{"id":45,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Square\n```"}}}
+{"id":46,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Square\n```"}}}
+{"id":47,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Square\n```"}}}
+{"id":48,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Square\n```"}}}
+{"id":49,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nclass Drawing\n```"}}}
+{"id":50,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nclass Drawing\n```"}}}
+{"id":51,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":52,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":53,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nList shapes\n```"}}}
+{"id":54,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare first\n```"}}}
+{"id":55,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare first\n```"}}}
+{"id":56,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject draw()\n```"}}}
+{"id":57,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nObject draw()\n```"}}}
+{"id":58,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage java.lang\npublic class Object\n```"}}}
+{"id":59,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":60,"jsonrpc":"2.0","result":null}
+{"id":61,"jsonrpc":"2.0","result":null}
+{"id":62,"jsonrpc":"2.0","result":null}
+{"id":63,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":64,"jsonrpc":"2.0","result":null}
+{"id":65,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":66,"jsonrpc":"2.0","result":null}
+{"id":67,"jsonrpc":"2.0","result":null}
+{"id":68,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate Square first\n```"}}}
+{"id":69,"jsonrpc":"2.0","result":null}
+{"id":70,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":71,"jsonrpc":"2.0","result":null}
+{"id":72,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\npackage shapes\npublic class Shape\n```"}}}
+{"id":73,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nShape t\n```"}}}
+{"id":74,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nSquare s\n```"}}}
+{"id":75,"jsonrpc":"2.0","result":null}
+{"id":76,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nShape t\n```"}}}
+{"id":77,"jsonrpc":"2.0","result":null}
+{"id":78,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```groovy\nprivate List shapes\n```"}}}
+{"id":79,"jsonrpc":"2.0","result":null}
+{"id":80,"jsonrpc":"2.0","result":{}}

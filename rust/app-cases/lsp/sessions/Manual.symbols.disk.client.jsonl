@@ -1,0 +1,8 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Main.groovy", "languageId": "groovy", "version": 1, "text": "class Main {\n    def run() { new lib.Lib().answer() }\n}\n"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/lib/Lib.groovy", "languageId": "groovy", "version": 1, "text": "package lib\n\nclass Lib {\n    int reply() { 42 }\n}\n"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "textDocument/didClose", "params": {"textDocument": {"uri": "{root}/src/main/groovy/lib/Lib.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/lib/Other.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": "o"}}

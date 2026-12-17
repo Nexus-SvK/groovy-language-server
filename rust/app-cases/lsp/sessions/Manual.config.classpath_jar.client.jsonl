@@ -1,0 +1,9 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy", "languageId": "groovy", "version": 1, "text": "import jardemo.Widget\n\nclass UsesJar {\n    Widget w = new Widget()\n    int size() { w.size(3) }\n}\n"}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy"}, "position": {"line": 3, "character": 5}}}
+{"method": "workspace/didChangeConfiguration", "params": {"settings": {"groovy": {"classpath": ["{rootpath}/lib/widget.jar"]}}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy"}, "position": {"line": 3, "character": 5}}}
+{"method": "textDocument/completion", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy"}, "position": {"line": 4, "character": 19}, "context": {"triggerKind": 1}}}
+{"method": "textDocument/signatureHelp", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy"}, "position": {"line": 4, "character": 24}}}
+{"method": "workspace/didChangeConfiguration", "params": {"settings": {"groovy": {"classpath": ["{rootpath}/lib/missing.jar"]}}}}
+{"method": "textDocument/hover", "params": {"textDocument": {"uri": "{root}/src/main/groovy/UsesJar.groovy"}, "position": {"line": 3, "character": 5}}}
+{"method": "workspace/didChangeConfiguration", "params": {"settings": "not an object"}}

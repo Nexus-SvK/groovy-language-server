@@ -1,0 +1,1 @@
+{"file":"b0341_s_Definition_DefinitionFromArr_dot.groovy","error":{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: '[0].hello.\\n  }'"},"errors":[{"line":5,"column":3,"lastLine":5,"lastColumn":4,"fatal":false,"message":"Unexpected input: '[0].hello.\\n  }' @ line 5, column 3."}],"nodes":[]}

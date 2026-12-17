@@ -1,0 +1,12 @@
+[package]
+name = "lsp-replay"
+version = "0.1.0"
+edition = "2024"
+description = "Records LSP sessions against a server over stdio and replays them against another (ADR-002, ADR-003)"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[lints.clippy]
+unwrap_used = "warn"

@@ -1,0 +1,7 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"id":2,"jsonrpc":"2.0","result":{"activeParameter":-1,"activeSignature":-1,"signatures":[]}}
+{"id":3,"jsonrpc":"2.0","result":{"activeParameter":-1,"activeSignature":-1,"signatures":[]}}
+{"id":4,"jsonrpc":"2.0","result":[{"kind":5,"label":"name"},{"kind":5,"label":"count"},{"documentation":{"kind":"markdown","value":"Says hello."},"kind":2,"label":"greet"},{"kind":2,"label":"names"},{"kind":2,"label":"finalize"},{"kind":2,"label":"wait0"},{"kind":2,"label":"equals"},{"kind":2,"label":"toString"},{"kind":2,"label":"hashCode"},{"kind":2,"label":"getClass"},{"kind":2,"label":"clone"},{"kind":2,"label":"notify"},{"kind":2,"label":"notifyAll"},{"kind":2,"label":"wait"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"documentation":{"kind":"markdown","value":"Says hello."},"kind":2,"label":"greet"}]}
+{"id":6,"jsonrpc":"2.0","result":[{"kind":6,"label":"today"}]}
+{"id":7,"jsonrpc":"2.0","result":{}}

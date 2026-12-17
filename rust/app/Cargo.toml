@@ -1,0 +1,16 @@
+[package]
+name = "groovy-language-server"
+version = "0.1.0"
+edition = "2024"
+description = "Groovy language server in Rust (ported from the Java server)"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+serde_json = "1"
+groovyls-workspace = { path = "../workspace" }
+groovyls-classpath = { path = "../classpath" }
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"

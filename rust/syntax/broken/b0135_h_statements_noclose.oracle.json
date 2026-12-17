@@ -1,0 +1,1 @@
+{"file":"b0135_h_statements_noclose.groovy","error":{"line":2,"column":32,"lastLine":2,"lastColumn":33,"fatal":false,"message":"Unexpected input: '{'"},"errors":[{"line":2,"column":32,"lastLine":2,"lastColumn":33,"fatal":false,"message":"Unexpected input: '{' @ line 2, column 32."}],"nodes":[]}

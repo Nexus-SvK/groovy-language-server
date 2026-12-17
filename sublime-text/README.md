@@ -4,7 +4,7 @@ Learn how to configure [Sublime Text](https://www.sublimetext.com/) to add code 
 
 1. Install the [LSP package](https://github.com/tomv564/LSP) for Sublime Text.
 
-2. Download the [Groovy Language Server](https://github.com/prominic/groovy-language-server) source code from Github, and build the project using the instructions in the [_README_ file](https://github.com/prominic/groovy-language-server/blob/master/README.md).
+2. Download the [Groovy Language Server](https://github.com/prominic/groovy-language-server) source code from Github, and build the server with `cargo build --release -p groovy-language-server` in _rust_ (it needs [Rust](https://rustup.rs)). The server reads JDK classes from a JDK: set `JAVA_HOME`, or have `java` on your `PATH`.
 
 3. In Sublime Text, go to the **Preferences** menu → **Package Settings** → **LSP** → **Settings**. This will open the LSP package settings.
 
@@ -16,9 +16,7 @@ Learn how to configure [Sublime Text](https://www.sublimetext.com/) to add code 
        "groovy-language-server": {
          "enabled": true,
          "command": [
-           "java",
-           "-jar",
-           "/absolute/path/to/groovy-language-server-all.jar"
+           "/absolute/path/to/groovy-language-server/rust/target/release/groovy-language-server"
          ],
          "languageId": "groovy",
          "syntaxes": ["Packages/Groovy/Groovy.sublime-syntax"],
@@ -28,4 +26,4 @@ Learn how to configure [Sublime Text](https://www.sublimetext.com/) to add code 
    }
    ```
 
-   Be sure to change to _/absolute/path/to/groovy-language-server-all.jar_ to the real location of this _.jar_ file on your computer. It **must** be an absolute path.
+   Be sure to change _/absolute/path/to/..._ to the real location of the built server on your computer. It **must** be an absolute path.

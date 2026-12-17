@@ -1,0 +1,1 @@
+{"file":"b0142_h_unicode_crlf_dot.groovy","error":{"line":4,"column":15,"lastLine":4,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'def. naïve('"},"errors":[{"line":4,"column":15,"lastLine":4,"lastColumn":16,"fatal":false,"message":"Unexpected input: 'def. naïve(' @ line 4, column 15."}],"nodes":[]}

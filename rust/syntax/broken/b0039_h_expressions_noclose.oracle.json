@@ -1,0 +1,1 @@
+{"file":"b0039_h_expressions_noclose.groovy","error":{"line":15,"column":9,"lastLine":15,"lastColumn":10,"fatal":false,"message":"Unexpected input: '[4\\n        def'"},"errors":[{"line":15,"column":9,"lastLine":15,"lastColumn":10,"fatal":false,"message":"Unexpected input: '[4\\n        def' @ line 15, column 9."}],"nodes":[]}

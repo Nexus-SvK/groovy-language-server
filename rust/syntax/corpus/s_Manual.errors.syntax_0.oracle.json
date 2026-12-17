@@ -1,0 +1,1 @@
+{"file":"s_Manual.errors.syntax_0.groovy","error":{"line":3,"column":20,"lastLine":3,"lastColumn":21,"fatal":false,"message":"Unexpected input: '+'"},"errors":[{"line":3,"column":20,"lastLine":3,"lastColumn":21,"fatal":false,"message":"Unexpected input: '+' @ line 3, column 20."}],"nodes":[]}

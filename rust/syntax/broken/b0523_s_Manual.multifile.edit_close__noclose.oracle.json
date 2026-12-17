@@ -1,0 +1,1 @@
+{"file":"b0523_s_Manual.multifile.edit_close__noclose.groovy","error":{"line":5,"column":10,"lastLine":5,"lastColumn":11,"fatal":false,"message":"Unexpected input: '[\\n    void add'"},"errors":[{"line":5,"column":10,"lastLine":5,"lastColumn":11,"fatal":false,"message":"Unexpected input: '[\\n    void add' @ line 5, column 10."}],"nodes":[]}

@@ -1,0 +1,6 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentSymbolProvider":true,"hoverProvider":true,"referencesProvider":true,"renameProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]},"textDocumentSync":1,"typeDefinitionProvider":true,"workspaceSymbolProvider":true}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"message":"Unexpected input: '(' @ line 3, column 11.","range":{"end":{"character":11,"line":2},"start":{"character":10,"line":2}},"severity":2}],"uri":"{root}/./src/main/groovy/Completion.groovy"}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"{root}/./src/main/groovy/Completion.groovy"}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"message":"Unexpected input: '(' @ line 3, column 11.","range":{"end":{"character":11,"line":2},"start":{"character":10,"line":2}},"severity":2}],"uri":"{root}/./src/main/groovy/Completion.groovy"}}
+{"id":2,"jsonrpc":"2.0","result":{"activeParameter":0,"activeSignature":0,"signatures":[{"label":"public void method(int param0, String param1)","parameters":[{"label":"int param0"},{"label":"String param1"}]}]}}
+{"id":3,"jsonrpc":"2.0","result":{}}

@@ -1,0 +1,1 @@
+{"file":"b0030_h_crlf_cut.groovy","error":{"line":8,"column":1,"lastLine":8,"lastColumn":2,"fatal":false,"message":"Unexpected input: '\\r\\n'"},"errors":[{"line":8,"column":1,"lastLine":8,"lastColumn":2,"fatal":false,"message":"Unexpected input: '\\r\\n' @ line 8, column 1."}],"nodes":[]}

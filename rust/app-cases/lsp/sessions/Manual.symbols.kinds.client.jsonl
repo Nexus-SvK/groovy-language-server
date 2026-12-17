@@ -1,0 +1,7 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/kinds/Kinds.groovy", "languageId": "groovy", "version": 1, "text": "package kinds\n\nimport java.util.function.Supplier\n\ninterface Shape { double area() }\n\nenum Color {\n    RED, GREEN { String hex() { '#0f0' } };\n    String hex() { '' }\n}\n\ntrait Named { String name }\n\nrecord Point(int x, int y) { int sum() { x + y } }\n\n@interface Marker { int value() default 1 }\n\nabstract class Base implements Comparable<Base>, Shape {\n    protected int id\n    private String secret = 's'\n    static final int MAX = 3\n    def dyn\n    Base() { }\n    Base(int id) { this.id = id }\n    abstract double area()\n    int compareTo(Base o) { id <=> o.id }\n    static class Nested { int n }\n    class Inner { def outer() { id } }\n    Supplier<String> supplier() { new Supplier<String>() { String get() { 'x' } } }\n}\n\nclass Square extends Base {\n    double side\n    double area() { side * side }\n}\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/kinds/Kinds.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "workspace/symbol", "params": {"query": "A"}}
+{"method": "workspace/symbol", "params": {"query": "in"}}
+{"method": "workspace/symbol", "params": {"query": "<init>"}}
+{"method": "workspace/symbol", "params": {"query": "zzz"}}
