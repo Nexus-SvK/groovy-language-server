@@ -102,6 +102,13 @@ fn symbol(nodes: &[Node], i: usize, uri: &str) -> Result<Option<Value>, ()> {
 }
 
 /// `textDocument/documentSymbol`: locations carry the request's URI.
+/// A file whose tree may not have Groovy's shape (a trailing-dot member access, ADR-023).
+fn unmodelled(file: &crate::visitor::FileNodes) -> bool {
+    file.nodes
+        .iter()
+        .any(|n| n.kind == "ModuleNode" && n.facts["unmodelled"].as_bool() == Some(true))
+}
+
 pub fn document_symbols(visitor: Option<&Visitor>, request_uri: &str) -> Option<Value> {
     let Some(v) = visitor else {
         return Some(json!([]));
@@ -109,6 +116,9 @@ pub fn document_symbols(visitor: Option<&Visitor>, request_uri: &str) -> Option<
     let Some(file) = v.get(&uri::key(request_uri)) else {
         return Some(json!([]));
     };
+    if unmodelled(file) {
+        return None;
+    }
     let mut out = Vec::new();
     for (i, n) in file.nodes.iter().enumerate() {
         if !is_symbol(n) {
@@ -127,6 +137,9 @@ pub fn workspace_symbols(visitor: Option<&Visitor>, query: &str) -> Option<Value
     let Some(v) = visitor else {
         return Some(json!([]));
     };
+    if v.files.iter().any(unmodelled) {
+        return None;
+    }
     let query = query.to_lowercase();
     let mut out = Vec::new();
     for file in &v.files {

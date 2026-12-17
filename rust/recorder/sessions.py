@@ -486,6 +486,10 @@ def every_position(name, text, methods=("definition", "typeDefinition")):
             for method in methods:
                 if method == "references":
                     out.append(references(name, {"line": line_no, "character": col}))
+                elif method == "signatureHelp":
+                    out.append(signature_help(name, {"line": line_no, "character": col}))
+                elif method == "completion":
+                    out.append(completion(name, {"line": line_no, "character": col}))
                 else:
                     out.append(req(method, name, {"line": line_no, "character": col}))
     return out
@@ -501,6 +505,8 @@ def every_word(name, text, methods=("definition", "typeDefinition")):
         for method in methods:
             if method == "rename":
                 out.append(rename(name, pos, "renamed"))
+            elif method == "hover":
+                out.append(hover(name, pos))
             elif method == "references":
                 out.append(references(name, pos))
             else:
@@ -723,6 +729,56 @@ def sessions():
         + every_word("Drawing.groovy", DEF_MAIN, ("references",))
         + [close("shapes/Shapes.groovy")]
         + every_word("Drawing.groovy", DEF_MAIN, ("references", "rename"))
+    )
+    three = [("Defs.groovy", DEFS), ("demo/hover/Hovers.groovy", HOVERS), ("Script.groovy", DEF_SCRIPT)]
+    s["signature.every_position"] = [open_(n, t) for n, t in three] + [
+        r for n, t in three for r in every_position(n, t, ("signatureHelp",))]
+    typing = DEFS.replace('a.hello("s"); a.hello(1); a.hello(new Object())', 'a.hello("s", ')
+    typing2 = DEFS.replace('new Item(5); new Base()', 'new Item(')
+    s["signature.typing"] = (
+        [open_("Defs.groovy", typing)]
+        + [signature_help("Defs.groovy", at(typing, 'a.hello("s", ', 0, d)) for d in range(0, 14)]
+        + every_word("Defs.groovy", typing, ("definition", "hover"))
+        + [change("Defs.groovy", typing2, 2)]
+        + [signature_help("Defs.groovy", at(typing2, "new Item(\n", 0, d)) for d in range(0, 10)]
+        + every_word("Defs.groovy", typing2, ("definition", "hover"))
+    )
+    dotted = DEFS.replace("b.toString()", "b.")
+    s["completion.state"] = (
+        [open_("Defs.groovy", dotted), open_("Script.groovy", DEF_SCRIPT)]
+        + [completion("Defs.groovy", at(dotted, "b.\n", 0, 2)),
+           completion("Defs.groovy", at(dotted, "new Item(5)", 0, 4)),
+           completion("Defs.groovy", at(dotted, "def run", 0, -4))]
+        + every_word("Defs.groovy", dotted, ("definition", "hover"))
+        + [completion("Script.groovy", at(DEF_SCRIPT, "f(\"x\")", 0, 8))]
+        + every_word("Script.groovy", DEF_SCRIPT, ("definition", "hover"))
+        + every_position("Defs.groovy", dotted, ("completion",))[:400:7]
+        + every_word("Defs.groovy", dotted, ("definition",))
+    )
+    blanks = []
+    for line_no, line in enumerate(DEFS.split("\n")):
+        blanks.append({"line": line_no, "character": len(line)})
+    s["completion.placeholder"] = [open_("Defs.groovy", DEFS)] + [
+        r for i, pos in enumerate(blanks[:40])
+        for r in [completion("Defs.groovy", pos)]
+        + every_word("Defs.groovy", DEFS.split("\n")[0] + "\n", ("definition",))
+        + [definition("Defs.groovy", at(DEFS, "a.next.name", 0, 7)),
+           hover("Defs.groovy", at(DEFS, "c.hello", 0, 2)),
+           signature_help("Defs.groovy", at(DEFS, "hello(2)", 0, 6))]]
+    broken = DEF_MAIN.replace("s.area(); s.copy().label; first.side; s.label", "s.ar")
+    broken = broken.replace("Shape t = s.copy()", "Shape t = new Squa")
+    s["completion.broken"] = (
+        [open_("shapes/Shapes.groovy", DEF_LIB), open_("Drawing.groovy", broken)]
+        + [completion("Drawing.groovy", at(broken, "s.ar", 0, 4)),
+           completion("Drawing.groovy", at(broken, "new Squa", 0, 8)),
+           completion("Drawing.groovy", at(broken, "new Squa", 0, 4)),
+           signature_help("Drawing.groovy", at(broken, "s.ar", 0, 2))]
+        + every_word("shapes/Shapes.groovy", DEF_LIB, ("definition", "references"))
+        + every_word("Drawing.groovy", broken, ("definition",))
+        + [completion("shapes/Shapes.groovy", at(DEF_LIB, "double side", 0, 0))]
+        + [change("Drawing.groovy", DEF_MAIN, 2)]
+        + every_word("Drawing.groovy", DEF_MAIN, ("definition", "hover"))
+        + every_word("shapes/Shapes.groovy", DEF_LIB, ("references",))
     )
     s["definition.shapes"] = [open_("Shapes.groovy", DEF_SHAPES)] + every_word("Shapes.groovy", DEF_SHAPES)
     return s

@@ -1,7 +1,7 @@
 //! Every answer of a ported method in the recorded sessions (rust/app-cases/lsp/sessions,
 //! recorded from the Java server on JDK 21) must come out of `Services` fed the same client
 //! messages: unit 6's symbols (in any order, ADR-003), unit 7's definition and type definition,
-//! unit 8's hover, unit 9's references (in any order) and rename.
+//! unit 8's hover, unit 9's references (in any order) and rename, unit 10's signature help.
 //! Where `Services` leaves the answer to Java (`None`), the request is listed in `FALLBACK`.
 //! `GROOVYLS_SHOW=<part of a session name>` prints the answers compared.
 
@@ -13,18 +13,33 @@ use serde_json::{Value, json};
 
 const JDK: &str = "/usr/lib/jvm/temurin-21-jdk";
 
-/// Requests answered by Java on purpose (session, request ids), with why.
-const FALLBACK: &[(&str, &[i64], &str)] = &[(
-    "Manual.references.cross_file",
-    &[
-        85, 87, 88, 89, 90, 91, 92, 93, 94, 95, 102, 103, 104, 105, 106, 107, 109, 111, 113, 115,
-        116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 133, 135, 136, 137, 138, 139,
-        140, 141, 142, 143, 150, 151, 152, 153, 154, 155, 157, 159, 161, 163, 164, 165, 166, 167,
-        168, 169, 170, 171, 172, 173, 174, 175,
-    ],
-    "after Shapes.groovy is edited, Drawing.groovy still points at its older nodes: a \
+/// Requests answered by Java on purpose (session, request ids, none for all), with why.
+const FALLBACK: &[(&str, &[i64], &str)] = &[
+    (
+        "Manual.completion.broken",
+        &[],
+        "Shapes.groovy is compiled behind a broken Drawing.groovy (no AST, indexed empty), then \
+         parsed again unseen once Drawing is fixed: Java links class nodes the index does not \
+         hold (ADR-023)",
+    ),
+    (
+        "Manual.completion.state",
+        &[],
+        "its file has `b.` at the end of a line, which tree-sitter does not read as Groovy \
+         does: navigation leaves the file to Java (ADR-023)",
+    ),
+    (
+        "Manual.references.cross_file",
+        &[
+            85, 87, 88, 89, 90, 91, 92, 93, 94, 95, 102, 103, 104, 105, 106, 107, 109, 111, 113,
+            115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 133, 135, 136, 137,
+            138, 139, 140, 141, 142, 143, 150, 151, 152, 153, 154, 155, 157, 159, 161, 163, 164,
+            165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
+        ],
+        "after Shapes.groovy is edited, Drawing.groovy still points at its older nodes: a \
      `new Sq(...)` there looks up constructors of a version the mirror does not hold",
-)];
+    ),
+];
 
 fn read_jsonl(p: &Path) -> Vec<Value> {
     fs::read_to_string(p)
@@ -114,6 +129,11 @@ fn references_and_renames_match_the_recorded_sessions() -> Result<(), String> {
 }
 
 #[test]
+fn signature_help_matches_the_recorded_sessions() -> Result<(), String> {
+    compare(&["textDocument/signatureHelp"], "signature help")
+}
+
+#[test]
 fn definitions_match_the_recorded_sessions() -> Result<(), String> {
     compare(
         &["textDocument/definition", "textDocument/typeDefinition"],
@@ -185,7 +205,7 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
         for (id, answer) in answers {
             let fallback = FALLBACK
                 .iter()
-                .any(|(f, ids, _)| *f == name && ids.contains(&id));
+                .any(|(f, ids, _)| *f == name && (ids.is_empty() || ids.contains(&id)));
             compared += 1;
             let response = server
                 .iter()
@@ -203,7 +223,10 @@ fn compare(methods: &[&str], what: &str) -> Result<(), String> {
                 }
                 continue;
             };
-            if fallback {
+            let listed = FALLBACK
+                .iter()
+                .any(|(f, ids, _)| *f == name && ids.contains(&id));
+            if listed {
                 failures.push(format!("{name} #{id}: answered, remove it from FALLBACK"));
             }
             if java_failed {

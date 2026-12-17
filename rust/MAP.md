@@ -32,6 +32,7 @@ Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.
 | [020](DECISIONS.md#adr-020-navigation-answers-only-from-files-java-linked-and-from-facts-held-to-the-sessions) | Navigation answers only from files Java linked, and from facts held to the sessions |
 | [021](DECISIONS.md#adr-021-resolver-gaps-that-navigation-finds-are-fixed-in-the-resolver-against-the-oracle) | Resolver gaps that navigation finds are fixed in the resolver, against the oracle |
 | [022](DECISIONS.md#adr-022-references-follow-javas-object-identity-groovys-equals-quirks-included) | References follow Java's object identity, Groovy's equals quirks included |
+| [023](DECISIONS.md#adr-023-the-mirror-replays-the-placeholder-edits-files-whose-ast-may-differ-go-to-java) | The mirror replays the placeholder edits; files whose AST may differ go to Java |
 
 ## Units
 
@@ -49,7 +50,7 @@ Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
 | 7 | definition, typeDefinition | 4 | done 2026-12-17: rust/workspace/src/nav.rs ports DefinitionProvider, TypeDefinitionProvider, getNodeAtLineAndColumn (TimSort's binary insertion sort, ClassNode equality by name) and GroovyASTUtils (getDefinition, getTypeOfNode, overload scoring, getMethods/getField up the superclass chain into class-path classes) over the node index (ADR-020). 4000 of 4008 recorded answers match offline; 8 left to Java on purpose (a parameter default value's type). Front door: 77/77 replay; Java answers 513 of 4557 client messages (11%), 475 of 562 on the sessions before this unit (was 518). Five new sessions `Manual.definition.*` (members, cross_file, script, shapes, every_position: both methods at every position of three files). A deliberately wrong port (backing field URI) fails replay |
 | 8 | hover | 4 | done 2026-12-17: nav.rs ports HoverProvider, GroovyNodeToStringUtils and GroovydocUtils (Java's regexes with ASCII classes) on unit 7's lookup, which now keeps what hover prints of class-path members and classes (primitives and JVM-named arrays as Class-backed nodes). Hover at every position surfaced a resolver gap, fixed in rust/resolve/src/statics.rs (ADR-021): 99/99 oracle cases. 3772/3772 recorded hovers and 4008/4008 definitions match offline, none left to Java (literal parameter defaults are now typed). Front door: 79/79 replay; Java answers 488 of 8312 client messages (6%), 442 of 562 on the sessions before unit 7. New sessions `Manual.hover.every_position` (five files) and `Manual.hover.cross_file`. A deliberately wrong port fails replay |
 | 9 | references, rename | 4 | done 2026-12-17: nav.rs ports ReferenceProvider, RenameProvider and getReferences with Java's object identity (ADR-022): lazy proxies equal nothing, imports crash references (left to Java, whose error passes through), this()/super() are their own constructors, older files point at older nodes; rename's substring, name patterns and skipped kinds as Java has them. Navigation fixes on the way: array and primitive receivers, Groovy's shared empty argument list, implicit `it` and catch parameters, generated parameters; the AST marks this()/super() (special calls, exact for StaticImportVisitor now). 4617 of 4711 recorded answers match offline; 64 left to Java on purpose (stale constructor lookup), 30 are Java errors. Front door: 83/83 replay; Java answers 598 of 13039 client messages (5%), 427 of 562 on the sessions before unit 7. New sessions `Manual.references.every_position`, `Manual.references.cross_file`, `Manual.rename.every_word`, `Manual.rename.crlf`. Oracle: 101/101. A deliberately wrong port fails replay |
-| 10 | signatureHelp | 4 | open |
+| 10 | signatureHelp | 4 | done 2026-12-17: nav.rs ports SignatureHelpProvider; the mirror replays the placeholder edits of completion and signature help (ADR-023). 2777/2777 recorded signature helps match offline; all units' answers match (fallbacks: trailing-dot and reparsed-unseen files, listed in tests/sessions.rs). Front door: 88/88 replay; Java answers 1180 of 17311 client messages, 421 of 562 on the sessions before unit 7. A deliberately wrong port fails replay |
 | 11 | completion | 3, 4 | open |
 | 12 | Lift: remove the Java fallback; update vscode-extension and sublime-text | all | open |
 
@@ -150,7 +151,7 @@ Milestones, each held to an oracle (crate `rust/grammar`):
   LSP server on stdio (ADR-002). It relays frames byte for byte and gives every client message to
   the state mirror (`rust/workspace`); `UNITS` in `rust/app/src/main.rs` is where a ported unit
   claims its methods, whose Rust answers replace Java's responses (ADR-019). Kill switch:
-  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`, `RUST_ANYTHING_UNIT_HOVER=original`, `RUST_ANYTHING_UNIT_REFERENCES=original`.
+  `RUST_ANYTHING_UNIT_SYMBOLS=original`, `RUST_ANYTHING_UNIT_DEFINITION=original`, `RUST_ANYTHING_UNIT_HOVER=original`, `RUST_ANYTHING_UNIT_REFERENCES=original`, `RUST_ANYTHING_UNIT_SIGNATURE=original`.
 - Replay it, with its fallback journal for the fallback rate:
 
   ```sh

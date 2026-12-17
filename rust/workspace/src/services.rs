@@ -106,6 +106,9 @@ impl Services {
             }
             m if CONTEXT_REQUESTS.contains(&m) => {
                 self.recompile_if_context_changed(doc_uri);
+                if m == "textDocument/signatureHelp" || m == "textDocument/completion" {
+                    return self.with_placeholder(m, doc_uri, params);
+                }
                 if m == "textDocument/documentSymbol" {
                     return symbols::document_symbols(self.visitor.as_ref(), doc_uri);
                 }
@@ -137,6 +140,72 @@ impl Services {
             _ => {}
         }
         None
+    }
+
+    /// Completion and signature help: with no node at the position, the Java server edits the
+    /// document through `didChange` (a placeholder name, or a `)`), compiles, answers, and puts
+    /// the text back with another `didChange` and compile. An edit that throws changes nothing
+    /// and is not undone.
+    fn with_placeholder(&mut self, method: &str, doc_uri: &str, params: &Value) -> Option<Value> {
+        let line = params["position"]["line"].as_i64()?;
+        let character = params["position"]["character"].as_i64()?;
+        // with no visitor yet, getNodeAtLineAndColumn throws
+        let visitor = self.visitor.as_ref()?;
+        let mut original = None;
+        if !crate::nav::has_node_at(visitor, &uri::key(doc_uri), line, character) {
+            let text = self.tracker.text(doc_uri).map(str::to_owned);
+            let insert = match (method, &text) {
+                ("textDocument/signatureHelp", _) => Some(")"),
+                (_, None) => None,
+                (_, Some(text)) => {
+                    let offset = crate::tracker::offset(text, line, character);
+                    if offset < 0 {
+                        // getOffset never returns past the last line (ADR-011): Java hangs
+                        return None;
+                    }
+                    let units: Vec<u16> = text.encode_utf16().collect();
+                    let start = offset - character;
+                    if start < 0 || offset as usize > units.len() {
+                        None
+                    } else {
+                        let before =
+                            String::from_utf16_lossy(&units[start as usize..offset as usize]);
+                        Some(if constructor_call_prefix(&before) {
+                            "a()"
+                        } else {
+                            "a"
+                        })
+                    }
+                }
+            };
+            if let (Some(insert), Some(text)) = (insert, text) {
+                let at = serde_json::json!({"line": line, "character": character});
+                let change = serde_json::json!({"range": {"start": at, "end": at}, "text": insert});
+                if self.tracker.did_change(doc_uri, &change) {
+                    self.compile_and_visit(doc_uri);
+                    original = Some(text);
+                }
+            }
+        }
+        let answer = if method == "textDocument/signatureHelp" {
+            self.signature_help(doc_uri, params)
+        } else {
+            None
+        };
+        if let Some(text) = original {
+            let change = serde_json::json!({"text": text});
+            if self.tracker.did_change(doc_uri, &change) {
+                self.compile_and_visit(doc_uri);
+            }
+        }
+        answer
+    }
+
+    /// `SignatureHelpProvider`.
+    fn signature_help(&self, doc_uri: &str, params: &Value) -> Option<Value> {
+        self.navigate(doc_uri, params, |nav, line, character| {
+            nav.signature_help(line, character)
+        })
     }
 
     /// `DefinitionProvider` / `TypeDefinitionProvider`.
@@ -176,7 +245,8 @@ impl Services {
             .as_ref()
             .map(|u| u.added.clone())
             .unwrap_or_default();
-        let nav = Nav::new(visitor, &types, &added, &uri::key(doc_uri));
+        let linked = crate::nav::linked(visitor, &self.compiled);
+        let nav = Nav::new(visitor, &types, &added, &uri::key(doc_uri), linked);
         match ask(&nav, line, character) {
             Ok(v) => Some(v),
             Err(f) => {
@@ -335,5 +405,32 @@ impl Services {
                 v.put(k.clone(), u.clone(), n, a);
             }
         }
+    }
+}
+
+/// `PATTERN_CONSTRUCTOR_CALL` (`.*new \\w*$`) matching the whole line before the position:
+/// `.` takes no line terminator, `\\w` is ASCII.
+fn constructor_call_prefix(before: &str) -> bool {
+    if before
+        .chars()
+        .any(|c| matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
+    {
+        return false;
+    }
+    before
+        .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_')
+        .ends_with("new ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::constructor_call_prefix;
+
+    #[test]
+    fn constructor_call_prefix_is_java_s_pattern() {
+        assert!(constructor_call_prefix("    def x = new Fo"));
+        assert!(constructor_call_prefix("new "));
+        assert!(!constructor_call_prefix("    def x = renew"));
+        assert!(!constructor_call_prefix("new Foo."));
     }
 }

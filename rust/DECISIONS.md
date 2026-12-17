@@ -302,3 +302,18 @@ Consequences: rename reproduces Java's edits (open documents only; fields, param
 constructors never renamed; the class-name pattern's `dollarIndex != 01` bug), in Java's HashMap
 order of URI strings. `lsp-replay` compares references and a rename's document changes in any
 order (ADR-003), because that order comes from a hash of the recording machine's paths.
+
+## ADR-023: The mirror replays the placeholder edits; files whose AST may differ go to Java
+Status: accepted (2026-12-17)
+Context: With no node at the position, completion and signature help edit the document through
+`didChange` (`a`, `a()` after `new X`, or `)`), compile, answer, and put the text back with a
+second compile; an edit that throws changes nothing and is not undone. Two shapes of the mirror's
+AST can differ from Java's: a member access whose dot ends a line (tree-sitter reads
+`b.` + `def c = a.next` as a declaration, Groovy as `b.def(c = a.next)`), and a kept source the
+visitor indexed with no AST that Groovy parses again unseen.
+Decision: `Services::with_placeholder` replays both edits for completion and signature help
+(closing ADR-019's known gap). The syntax crate marks a trailing-dot module (`trailing_dot`);
+navigation and symbols leave such files to Java. A lookup that reaches a class of a file parsed
+again unseen is left to Java.
+Consequences: Signature help (unit 10) is answered in Rust. The trailing-dot lowering gap stays in
+`rust/resolve/tests/conformance.rs` PENDING until the lowering reads Groovy's command calls.

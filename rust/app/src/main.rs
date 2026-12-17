@@ -54,6 +54,7 @@ const UNITS: &[(&str, &[&str])] = &[
         "REFERENCES",
         &["textDocument/references", "textDocument/rename"],
     ),
+    ("SIGNATURE", &["textDocument/signatureHelp"]),
 ];
 
 fn unit_enabled(name: &str) -> bool {
@@ -295,6 +296,10 @@ mod tests {
         assert_eq!(
             route(&json!({"id": 7, "method": "textDocument/rename"})),
             Route::Rust("REFERENCES")
+        );
+        assert_eq!(
+            route(&json!({"id": 8, "method": "textDocument/signatureHelp"})),
+            Route::Rust("SIGNATURE")
         );
     }
 }

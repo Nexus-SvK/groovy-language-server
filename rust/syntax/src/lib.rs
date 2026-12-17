@@ -108,12 +108,30 @@ fn lower_tree(
         }
     }
     let mut lowerer = lowerer;
-    let module = lowerer.module(root);
+    let mut module = lowerer.module(root);
+    module.trailing_dot = has_trailing_dot(root, text);
     Parsed {
         module: Some(module),
         error: None,
         errors: Vec::new(),
     }
+}
+
+/// Whether a member-access dot is the last token on its line.
+fn has_trailing_dot(root: tree_sitter::Node, text: &str) -> bool {
+    let mut stack = vec![root];
+    while let Some(n) = stack.pop() {
+        if !n.is_named() && matches!(n.kind(), "." | "?." | "*." | ".@" | ".&" | "*.@" | "?.@") {
+            let end = n.end_byte();
+            let next = n.next_sibling().map_or(text.len(), |s| s.start_byte());
+            if text.get(end..next).is_some_and(|gap| gap.contains('\n')) {
+                return true;
+            }
+        }
+        let mut cursor = n.walk();
+        stack.extend(n.children(&mut cursor));
+    }
+    false
 }
 
 /// The same JSON the parser oracle (`rust/syntax/oracle/AstDump.java`) prints for a file.

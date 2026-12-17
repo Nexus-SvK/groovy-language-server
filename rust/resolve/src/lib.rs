@@ -249,6 +249,10 @@ pub fn dump(c: &Compiled) -> Value {
                     if let Some(name) = e.name {
                         n.insert("name".into(), json!(name));
                     }
+                    // navigation leaves such a module to Java (not in the oracle)
+                    if e.kind == "ModuleNode" && f.module.as_ref().is_some_and(|m| m.trailing_dot) {
+                        n.insert("unmodelled".into(), json!(true));
+                    }
                     if let Some(facts) = f.facts.get(&e.key) {
                         n.extend(facts.clone());
                     }

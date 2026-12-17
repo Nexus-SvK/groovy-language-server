@@ -62,6 +62,11 @@ pub struct Module {
     pub star_imports: Vec<Import>,
     pub static_imports: Vec<Import>,
     pub static_star_imports: Vec<Import>,
+    /// A member access whose dot ends a line (`b.` then `def c` on the next line). Groovy
+    /// continues it on the next line, into a command call when the member is a keyword
+    /// (`b.def(c = ...)`); tree-sitter reads a declaration or two statements, so this module's
+    /// shape may differ from Groovy's.
+    pub trailing_dot: bool,
 }
 
 /// An `import`; `text` is `ImportNode.getText()`.

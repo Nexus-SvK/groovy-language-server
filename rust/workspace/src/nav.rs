@@ -77,6 +77,8 @@ enum Unplaced {
     Method {
         ret: String,
         text: String,
+        /// `variableToString` of each parameter.
+        params: Vec<String>,
         /// The node's identity: its class and place among the class's methods; `None` for a
         /// decompiled class's private method, a `LazyMethodNode` whose `equals` is false even
         /// for itself.
@@ -113,6 +115,19 @@ pub struct Nav<'a> {
     touched: RefCell<HashSet<usize>>,
     /// Class nodes by name (`getClassNodes()`), built on first use.
     classes: RefCell<Option<HashMap<String, Vec<At>>>>,
+    /// How the latest compile differs from what the visitor indexed.
+    linked: Linked,
+}
+
+/// The latest compile against the visitor's index. Groovy can parse a kept source again (one
+/// that had no AST when the visitor indexed it) without the visitor seeing it: the requesting
+/// file then links class nodes the index does not hold.
+#[derive(Debug, Default, Clone)]
+pub struct Linked {
+    /// Files (URI keys) the visitor indexed with no AST and the latest compile parsed again.
+    pub stale: HashSet<String>,
+    /// Their top-level class names: Java links those class nodes, which the index does not hold.
+    pub classes: HashSet<String>,
 }
 
 impl<'a> Nav<'a> {
@@ -121,6 +136,7 @@ impl<'a> Nav<'a> {
         types: &'a Types<'a>,
         added: &'a HashMap<String, u64>,
         request_key: &str,
+        linked: Linked,
     ) -> Self {
         Nav {
             v,
@@ -129,6 +145,7 @@ impl<'a> Nav<'a> {
             request: v.files.iter().position(|f| f.key == request_key),
             touched: RefCell::new(HashSet::new()),
             classes: RefCell::new(None),
+            linked,
         }
     }
 
@@ -259,10 +276,9 @@ impl<'a> Nav<'a> {
         )
     }
 
-    /// `methodToString` / `constructorToString` of a source method.
-    fn method_text(&self, at: At) -> R<String> {
-        let params: Vec<String> = self
-            .children(at)
+    /// `variableToString` of a source method's parameters.
+    fn param_texts(&self, at: At) -> R<Vec<String>> {
+        self.children(at)
             .into_iter()
             .filter(|p| self.kind(*p) == "Parameter")
             .map(|p| {
@@ -272,8 +288,12 @@ impl<'a> Nav<'a> {
                     self.node(p).name.as_deref().unwrap_or_default()
                 ))
             })
-            .collect::<R<_>>()?;
-        let params = params.join(", ");
+            .collect()
+    }
+
+    /// `methodToString` / `constructorToString` of a source method.
+    fn method_text(&self, at: At) -> R<String> {
+        let params = self.param_texts(at)?.join(", ");
         let n = self.node(at);
         if n.kind == "ConstructorNode" {
             let class = self.parent(at).ok_or(Fallback(line!()))?;
@@ -324,6 +344,95 @@ impl<'a> Nav<'a> {
             ),
             None => class_text(name, ACC_PUBLIC, false, Some(OBJECT)),
         })
+    }
+
+    /// `SignatureHelpProvider.provideSignatureHelp`.
+    pub fn signature_help(&self, line: i64, character: i64) -> R<Value> {
+        let empty = json!({"activeParameter": -1, "activeSignature": -1, "signatures": []});
+        let Some(file) = self.request else {
+            return Ok(empty);
+        };
+        self.touch(file);
+        let Some(offset) = self.node_at(file, line, character)? else {
+            return Ok(empty);
+        };
+        if self.kind(offset) != "ArgumentListExpression" {
+            self.check_linked()?;
+            return Ok(empty);
+        }
+        let Some(call) = self.parent(offset) else {
+            return Ok(empty);
+        };
+        if !matches!(
+            self.kind(call),
+            "MethodCallExpression" | "ConstructorCallExpression" | "StaticMethodCallExpression"
+        ) {
+            // `(MethodCall) parentNode` throws
+            return Err(Fallback(line!()));
+        }
+        let expressions = self.children(offset);
+        let active = self.active_parameter(line, character, &expressions);
+        let (candidates, _) = self.overloads(call)?;
+        if candidates.is_empty() {
+            self.check_linked()?;
+            return Ok(empty);
+        }
+        let mut signatures = Vec::new();
+        for c in &candidates {
+            let (label, params, doc) = match &c.def {
+                Def::Node(m) => (
+                    self.method_text(*m)?,
+                    self.param_texts(*m)?,
+                    self.node(*m).facts["doc"].as_str(),
+                ),
+                Def::Unplaced(Unplaced::Method { text, params, .. }) => {
+                    (text.clone(), params.clone(), None)
+                }
+                _ => return Err(Fallback(line!())),
+            };
+            let mut sig = json!({
+                "label": label,
+                "parameters": params.iter().map(|p| json!({"label": p})).collect::<Vec<_>>(),
+            });
+            if let Some(d) = doc {
+                sig["documentation"] = json!({"kind": "markdown", "value": groovydoc_markdown(d)?});
+            }
+            signatures.push(sig);
+        }
+        // `indexOf` goes through `equals`: a lazy class-path proxy is never found
+        let best = self.best_overload(call, active)?;
+        let best_key = match &best {
+            Some(b) => self.identity(&b.def)?,
+            None => None,
+        };
+        let mut active_signature = -1i64;
+        if let Some(key) = best_key {
+            for (i, c) in candidates.iter().enumerate() {
+                if self.identity(&c.def)?.as_ref() == Some(&key) {
+                    active_signature = i as i64;
+                    break;
+                }
+            }
+        }
+        self.check_linked()?;
+        Ok(json!({
+            "activeParameter": active,
+            "activeSignature": active_signature,
+            "signatures": signatures,
+        }))
+    }
+
+    /// `getActiveParameter`: the first argument ending at or after the position.
+    fn active_parameter(&self, line: i64, character: i64, expressions: &[At]) -> i64 {
+        for (i, e) in expressions.iter().enumerate() {
+            let Some((_, end)) = range(self.node(*e)) else {
+                continue;
+            };
+            if line < end.0 || (line == end.0 && character <= end.1) {
+                return i as i64;
+            }
+        }
+        expressions.len() as i64
     }
 
     /// `ReferenceProvider.provideReferences`: the locations of the references.
@@ -864,7 +973,14 @@ impl<'a> Nav<'a> {
             .and_then(|m| m.get(name).cloned())
             .unwrap_or_default();
         match found.as_slice() {
+            [] if self.linked.classes.contains(name) => {
+                // compiled, but not in the index: Java reads the compiled class node
+                Err(Fallback(line!()))
+            }
             [] => Ok(None),
+            [one] if self.linked.stale.contains(&self.v.files[one.file].key) => {
+                Err(Fallback(line!()))
+            }
             [one] => {
                 self.touch(one.file);
                 Ok(Some(*one))
@@ -1110,7 +1226,12 @@ impl<'a> Nav<'a> {
 
     /// `getMethodFromCallExpression`: the best scored overload.
     fn method_from_call(&self, call: At) -> R<Option<Candidate>> {
-        let (candidates, arguments) = match self.kind(call) {
+        self.best_overload(call, -1)
+    }
+
+    /// `getMethodOverloadsFromCallExpression`, with the call's arguments node.
+    fn overloads(&self, call: At) -> R<(Vec<Candidate>, Option<At>)> {
+        Ok(match self.kind(call) {
             "MethodCallExpression" => {
                 let name = self.node(call).name.clone().unwrap_or_default();
                 if name.is_empty() {
@@ -1137,8 +1258,13 @@ impl<'a> Nav<'a> {
                 }
                 (candidates, self.child(call, 0))
             }
-            _ => return Ok(None),
-        };
+            _ => (vec![], None),
+        })
+    }
+
+    /// `getMethodFromCallExpression(call, ast, argIndex)`: the best scored overload.
+    fn best_overload(&self, call: At, arg_index: i64) -> R<Option<Candidate>> {
+        let (candidates, arguments) = self.overloads(call)?;
         if candidates.is_empty() {
             return Ok(None);
         }
@@ -1159,7 +1285,7 @@ impl<'a> Nav<'a> {
             .collect::<R<_>>()?;
         let mut best: Option<(i64, Candidate)> = None;
         for c in candidates {
-            let score = self.score(&c.params, &args)?;
+            let score = self.score(&c.params, &args, arg_index)?;
             // `Stream.max` keeps the earlier one on a tie
             if best.as_ref().is_none_or(|(b, _)| score > *b) {
                 best = Some((score, c));
@@ -1168,20 +1294,24 @@ impl<'a> Nav<'a> {
         Ok(best.map(|(_, c)| c))
     }
 
-    /// `calculateArgumentsScore` with no argument index.
-    fn score(&self, params: &[String], args: &[String]) -> R<i64> {
+    /// `calculateArgumentsScore`: an argument index past the arguments counts as one more
+    /// argument, of no type.
+    fn score(&self, params: &[String], args: &[String], arg_index: i64) -> R<i64> {
         let mut score = 0;
-        let min = params.len().min(args.len());
-        if min == 0 && params.len() == args.len() {
+        let mut count = args.len();
+        if arg_index >= count as i64 {
+            count = arg_index as usize + 1;
+        }
+        let min = params.len().min(count);
+        if min == 0 && params.len() == count {
             score += 1;
         }
-        for i in 0..min {
-            score += if same_type(&args[i], &params[i]) {
-                1000
-            } else if self.derived_from(&args[i], &params[i])? {
-                100
-            } else {
-                1
+        for (i, param) in params.iter().enumerate().take(min) {
+            score += match args.get(i) {
+                Some(a) if same_type(a, param) => 1000,
+                Some(a) if self.derived_from(a, param)? => 100,
+                // a type that does not match, or an extra parameter
+                _ => 1,
             };
         }
         Ok(score)
@@ -1287,6 +1417,7 @@ impl<'a> Nav<'a> {
                             def: Def::Unplaced(Unplaced::Method {
                                 ret: ret.clone(),
                                 text: external_method_text(m, &facts.name),
+                                params: external_param_texts(m),
                                 key: plain(&facts, m.modifiers)
                                     .then(|| format!("{}#{i}", facts.name)),
                             }),
@@ -1324,6 +1455,7 @@ impl<'a> Nav<'a> {
                     def: Def::Unplaced(Unplaced::Method {
                         ret: "void".into(),
                         text: external_method_text(m, &facts.name),
+                        params: external_param_texts(m),
                         key: plain(&facts, m.modifiers)
                             .then(|| format!("{}#<init>{i}", facts.name)),
                     }),
@@ -1544,12 +1676,7 @@ fn field_modifiers(m: i64) -> String {
 
 /// `methodToString` / `constructorToString` of a class-path method.
 fn external_method_text(m: &groovyls_classpath::groovy::MethodFacts, owner: &str) -> String {
-    let params: Vec<String> = m
-        .parameters
-        .iter()
-        .map(|p| format!("{} {}", p.ty.name_without_package, p.name))
-        .collect();
-    let params = params.join(", ");
+    let params = external_param_texts(m).join(", ");
     match &m.return_type {
         None => format!("{owner}({params})"),
         Some(r) => format!(
@@ -1671,6 +1798,53 @@ fn class_name_range(text: &[u16], name: &str) -> R<Option<(i64, i64)>> {
         }
     }
     Ok(None)
+}
+
+/// `variableToString` of a class-path method's parameters.
+fn external_param_texts(m: &groovyls_classpath::groovy::MethodFacts) -> Vec<String> {
+    m.parameters
+        .iter()
+        .map(|p| format!("{} {}", p.ty.name_without_package, p.name))
+        .collect()
+}
+
+/// The files Groovy parsed again after the visitor indexed them without an AST.
+pub fn linked(v: &Visitor, compiled: &[(String, String, Vec<Value>)]) -> Linked {
+    let mut out = Linked::default();
+    for (key, _, nodes) in compiled {
+        // Groovy parses a kept source again only when it has no AST: the visitor indexed nothing
+        // for it, and the latest compile has its nodes. Kept modules with an AST stay as indexed.
+        let indexed_nothing = v.get(key).is_none_or(|f| f.nodes.is_empty());
+        if !(indexed_nothing && !nodes.is_empty()) {
+            continue;
+        }
+        out.stale.insert(key.clone());
+        for n in nodes {
+            let top = n["parent"]
+                .as_u64()
+                .and_then(|p| nodes.get(p as usize))
+                .is_some_and(|p| p["kind"] == "ModuleNode");
+            if top && is_class(n["kind"].as_str().unwrap_or_default()) {
+                let name = n["resolved"]
+                    .as_str()
+                    .or(n["name"].as_str())
+                    .unwrap_or_default();
+                out.classes.insert(name.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// Whether the visitor holds a node containing the position (`getNodeAtLineAndColumn` is not
+/// null): the Java server then answers without a placeholder edit.
+pub fn has_node_at(v: &Visitor, key: &str, line: i64, character: i64) -> bool {
+    v.get(key).is_some_and(|f| {
+        f.nodes.iter().any(|n| {
+            n.line != -1
+                && range(n).is_some_and(|r| (line, character) >= r.0 && (line, character) <= r.1)
+        })
+    })
 }
 
 /// `GroovydocUtils.groovydocToMarkdownDescription`.

@@ -18,7 +18,12 @@ const EXCLUDED: &[(&str, &str)] = &[(
 )];
 
 /// Not matching yet, with what is missing (see rust/resolve/README.md).
-const PENDING: &[(&str, &str)] = &[];
+const PENDING: &[(&str, &str)] = &[(
+    "Manual.completion.state",
+    "`b.` with `def c = a.next` on the next line: Groovy reads the command call \
+     `b.def(c = a.next)`, tree-sitter a declaration of `c` typed `b.def` (the module is marked \
+     `trailing_dot`, and navigation leaves it to Java)",
+)];
 
 fn unresolved(errors: &Value) -> Vec<(String, Value, Value)> {
     let mut out: Vec<(String, Value, Value)> = errors
