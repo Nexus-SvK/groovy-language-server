@@ -1,0 +1,12 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "languageId": "groovy", "version": 1, "text": "class Alpha {\n    def a() {}\n}\n"}}}
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy", "languageId": "groovy", "version": 1, "text": "class Beta extends Alpha {\n    def b() {}\n}\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy"}}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "version": 2}, "contentChanges": [{"text": "class Alpha {\n    def a( {}\n}\n"}]}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": "a"}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "version": 3}, "contentChanges": [{"text": "class Alpha2 {\n    def a() {}\n}\n"}]}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}

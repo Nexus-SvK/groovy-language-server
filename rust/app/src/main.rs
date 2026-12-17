@@ -1,26 +1,32 @@
 //! Front door of the Rust Groovy language server (ADR-001).
 //!
-//! It owns stdio from the start. Every client message goes to a router; whatever no Rust unit
-//! answers yet is forwarded, byte for byte, to the original Java server running as a child
-//! process, and everything the child sends is passed back to the client unchanged. Units move to
-//! Rust one at a time by claiming methods in [`route`]; the lift removes the child.
+//! It owns stdio from the start. Every client message is forwarded, byte for byte, to the
+//! original Java server running as a child process, and everything the child sends is passed
+//! back to the client. Every client message also goes to the Rust mirror of the server's state
+//! (`groovyls-workspace`). For the methods a ported unit claims in [`route`], the mirror's answer
+//! replaces Java's response when that arrives (ADR-019): Java still sees the request, so its
+//! state and the notifications it sends stay as they were, in the same order. The lift removes
+//! the child.
 //!
 //! Environment:
 //! - `GROOVYLS_FALLBACK_CMD`: command line that starts the Java server (split on whitespace).
 //!   Default: `$JAVA_HOME/bin/java` (or `java`) `-jar <dir of this binary>/groovy-language-server-all.jar`.
 //! - `RUST_ANYTHING_FALLBACK_JOURNAL`: file that gets one line per message sent to the Java server.
-//! - `RUST_ANYTHING_UNIT_<NAME>=original`: send that unit's methods back to the Java server.
+//! - `RUST_ANYTHING_UNIT_<NAME>=original`: send that unit's methods back to the Java server
+//!   (`SYMBOLS`: unit 6, document and workspace symbols).
 
 mod frame;
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::{self, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitCode, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use serde_json::Value;
+use groovyls_workspace::Services;
+use serde_json::{Value, json};
 
 const FALLBACK_JAR: &str = "groovy-language-server-all.jar";
 
@@ -29,13 +35,37 @@ const FALLBACK_JAR: &str = "groovy-language-server-all.jar";
 enum Route {
     /// The original Java server.
     Java,
+    /// A ported unit, by its kill-switch name.
+    Rust(&'static str),
 }
 
-/// Picks who answers a message. No unit is ported yet, so everything goes to Java; a ported unit
-/// adds its methods here, guarded by its `RUST_ANYTHING_UNIT_<NAME>` kill switch.
-fn route(_message: &Value) -> Route {
-    Route::Java
+/// The methods each ported unit answers, with the unit's kill-switch name.
+const UNITS: &[(&str, &[&str])] = &[(
+    "SYMBOLS",
+    &["textDocument/documentSymbol", "workspace/symbol"],
+)];
+
+fn unit_enabled(name: &str) -> bool {
+    std::env::var(format!("RUST_ANYTHING_UNIT_{name}")).map_or(true, |v| v != "original")
 }
+
+/// Picks who answers a message: a ported unit's method (unless its kill switch sends it back),
+/// or Java.
+fn route(message: &Value) -> Route {
+    let Some(method) = message.get("method").and_then(Value::as_str) else {
+        return Route::Java;
+    };
+    if message.get("id").is_none() {
+        return Route::Java;
+    }
+    UNITS
+        .iter()
+        .find(|(name, methods)| methods.contains(&method) && unit_enabled(name))
+        .map_or(Route::Java, |(name, _)| Route::Rust(name))
+}
+
+/// Rust answers waiting for Java's response to the same request id.
+type Replacements = Arc<Mutex<HashMap<String, Value>>>;
 
 fn main() -> ExitCode {
     match run() {
@@ -70,6 +100,16 @@ fn fallback_command() -> Result<Vec<String>, String> {
     ])
 }
 
+/// The JDK the mirror reads classes from: the one the Java server runs on.
+fn mirror_jdk(cmd: &[String]) -> Option<groovyls_classpath::Jdk> {
+    let java = Path::new(cmd.first()?);
+    let home = java
+        .parent()
+        .filter(|bin| bin.file_name().is_some_and(|n| n == "bin"))
+        .and_then(Path::parent);
+    groovyls_classpath::jdk::find_jdk(home).map(|(j, _)| j)
+}
+
 fn spawn_java() -> Result<Child, String> {
     let cmd = fallback_command()?;
     Command::new(&cmd[0])
@@ -86,22 +126,26 @@ fn run() -> Result<ExitCode, String> {
     let child_in = child.stdin.take().ok_or("Java server has no stdin")?;
     let child_out = child.stdout.take().ok_or("Java server has no stdout")?;
 
-    // One writer to the client: frames from Java and, later, from Rust units never interleave.
-    let client_out = Arc::new(Mutex::new(io::stdout()));
-    let to_client = Arc::clone(&client_out);
+    // One writer to the client: Java's frames, with Rust answers in place of the responses to
+    // the requests a ported unit answers.
+    let replacements: Replacements = Arc::new(Mutex::new(HashMap::new()));
+    let waiting = Arc::clone(&replacements);
     let pump = thread::spawn(move || -> io::Result<()> {
         let mut r = BufReader::new(child_out);
+        let mut out = io::stdout();
         while let Some(f) = frame::read(&mut r)? {
-            let mut out = to_client
-                .lock()
-                .map_err(|_| io::Error::other("stdout lock poisoned"))?;
-            out.write_all(&f.raw)?;
+            let replaced = replacement(&f.body, &waiting)?;
+            match replaced {
+                Some(bytes) => out.write_all(&bytes)?,
+                None => out.write_all(&f.raw)?,
+            }
             out.flush()?;
         }
         Ok(())
     });
 
-    let forwarded = forward_client(child_in);
+    let jdk = fallback_command().ok().and_then(|c| mirror_jdk(&c));
+    let forwarded = forward_client(child_in, &replacements, jdk);
     // The client closed stdin or sent `exit`: Java exits on its own after `exit`; wait for it so
     // its last messages reach the client, and exit with its status.
     let status = child.wait().map_err(|e| e.to_string())?;
@@ -118,7 +162,39 @@ fn run() -> Result<ExitCode, String> {
     ))
 }
 
-fn forward_client(mut child_in: ChildStdin) -> Result<(), String> {
+/// The framed Rust answer for a Java response whose request a ported unit answered.
+fn replacement(body: &[u8], waiting: &Replacements) -> io::Result<Option<Vec<u8>>> {
+    let Ok(message) = serde_json::from_slice::<Value>(body) else {
+        return Ok(None);
+    };
+    let Some(id) = message
+        .get("id")
+        .filter(|_| message.get("method").is_none())
+    else {
+        return Ok(None);
+    };
+    let answer = waiting
+        .lock()
+        .map_err(|_| io::Error::other("replacements lock poisoned"))?
+        .remove(&id.to_string());
+    Ok(answer.map(|result| {
+        let body = json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string();
+        let mut bytes = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();
+        bytes.extend_from_slice(body.as_bytes());
+        bytes
+    }))
+}
+
+fn forward_client(
+    mut child_in: ChildStdin,
+    replacements: &Replacements,
+    jdk: Option<groovyls_classpath::Jdk>,
+) -> Result<(), String> {
+    // The mirror runs while any unit is on.
+    let mut mirror = UNITS
+        .iter()
+        .any(|(name, _)| unit_enabled(name))
+        .then(|| Services::new(jdk));
     let mut journal = match std::env::var_os("RUST_ANYTHING_FALLBACK_JOURNAL") {
         Some(path) => Some(
             OpenOptions::new()
@@ -134,7 +210,28 @@ fn forward_client(mut child_in: ChildStdin) -> Result<(), String> {
         frame::read(&mut stdin).map_err(|e| format!("reading from the client failed: {e}"))?
     {
         let message: Value = serde_json::from_slice(&f.body).unwrap_or(Value::Null);
-        match route(&message) {
+        let answer = mirror.as_mut().and_then(|m| m.handle(&message));
+        let mut route = route(&message);
+        if let (Route::Rust(_), Some(result), Some(id)) = (&route, answer, message.get("id")) {
+            replacements
+                .lock()
+                .map_err(|_| "replacements lock poisoned".to_owned())?
+                .insert(id.to_string(), result);
+        } else {
+            // the mirror leaves this one to Java (Java throws there)
+            route = Route::Java;
+        }
+        match route {
+            Route::Rust(_) => {
+                // Java still gets the request: its state and notifications stay as recorded
+                if child_in
+                    .write_all(&f.raw)
+                    .and_then(|()| child_in.flush())
+                    .is_err()
+                {
+                    return Ok(());
+                }
+            }
             Route::Java => {
                 if let Some(j) = journal.as_mut() {
                     let method = message
@@ -163,7 +260,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn everything_falls_back_to_java_until_a_unit_is_ported() {
+    fn ported_methods_go_to_rust_and_the_rest_to_java() {
         for m in [
             json!({"id": 1, "method": "initialize"}),
             json!({"method": "textDocument/didOpen"}),
@@ -172,5 +269,9 @@ mod tests {
         ] {
             assert_eq!(route(&m), Route::Java);
         }
+        assert_eq!(
+            route(&json!({"id": 4, "method": "workspace/symbol"})),
+            Route::Rust("SYMBOLS")
+        );
     }
 }

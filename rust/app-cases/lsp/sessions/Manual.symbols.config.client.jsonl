@@ -1,0 +1,6 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "languageId": "groovy", "version": 1, "text": "class Alpha {\n    def a() {}\n}\n"}}}
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy", "languageId": "groovy", "version": 1, "text": "class Beta extends Alpha {\n    def b() {}\n}\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Beta.groovy"}}}
+{"method": "workspace/didChangeConfiguration", "params": {"settings": {"groovy": {"classpath": ["/nonexistent/lib.jar"]}}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}

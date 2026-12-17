@@ -1,0 +1,20 @@
+[package]
+name = "groovyls-workspace"
+version = "0.1.0"
+edition = "2024"
+description = "The Java server's workspace state mirrored in Rust (open documents, compilation unit, AST node index) and the providers that read it (units 6 to 11)"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+groovyls-classpath = { path = "../classpath" }
+groovyls-resolve = { path = "../resolve" }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

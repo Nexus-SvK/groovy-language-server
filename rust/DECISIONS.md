@@ -206,3 +206,27 @@ Each layer is held to its own oracle (ATN structure, token stream, first error) 
 the broken files. Errors `AstBuilder` raises while building the AST (e.g. "Method definition not
 expected here") are a separate port on top. Several sessions of work; tree-sitter's positions
 stay in use until the port matches.
+
+## ADR-019: Ported units answer through a mirror of the server's state; Java still sees every message
+Status: accepted (2026-12-17)
+Context: The Java server's answers depend on state built from every client message: the open
+documents, one compilation unit kept for the session (a changed source is removed and added again
+at the end), and an AST node index per file that is only refreshed for the file a message is about
+(other files keep the nodes of the compile that last visited them). Requests also change that
+state: most of them recompile when their document is not the last one compiled, and the compile
+publishes diagnostics. Answering a request in Rust alone would drop those notifications and leave
+Java's state, and every later answer, different from the recordings.
+Decision: `rust/workspace` (groovyls-workspace) mirrors the server's state from the client
+messages alone and compiles with groovyls-resolve. The front door gives every client message to
+the mirror and still forwards it to Java. For a method a ported unit claims, the mirror's answer
+replaces Java's response to that request id when it arrives, so Java's notifications keep their
+place; where the mirror knows Java throws, it answers `None` and Java's response passes through.
+Rust-answered requests are not written to the fallback journal. `RUST_ANYTHING_UNIT_<NAME>=original`
+turns a unit off. When diagnostics and every request are answered in Rust, the lift stops
+forwarding and removes the child.
+Consequences: The fallback rate counts requests answered by Rust, while Java keeps running until
+the lift. Each unit's answers are also checked offline: `rust/workspace/tests/sessions.rs` feeds
+the recorded client messages to the mirror and compares with the recorded answers. Known gap:
+completion and signatureHelp apply a placeholder edit and recompile when no node is at the
+position (`getNodeAtLineAndColumn`, ported with units 10 and 11); the mirror treats them as a
+plain context change until then.

@@ -1,19 +1,19 @@
 # Handoff
 
 Load the `rust-anything` skill (whole-app flow), then read [MAP.md](MAP.md),
-[DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-014), [GLOSSARY.md](GLOSSARY.md) and the
+[DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-019), [GLOSSARY.md](GLOSSARY.md) and the
 [research/](research/) file for the unit you claim.
 
-## Where the port stands (2026-12-16)
+## Where the port stands (2026-12-17)
 
-- Units 0 (recorder and replay) and 1 (front door) are done. Fallback rate: 100%. Every message
-  still goes to the Java server; the front door replays 66/66 sessions.
-- Sessions are recorded on Temurin 21 (ADR-014); use `/usr/lib/jvm/temurin-21-jdk` for the Java
-  server in every record and replay.
-- Units 2 (parser, rust/syntax), 3 (class-file reader, rust/classpath) and 4 (resolution,
-  rust/resolve) are done; each is held to a Java oracle by `cargo test`. Next: unit 5
-  (diagnostics), which must also match Groovy's syntax-error positions and messages (the parser
-  reports tree-sitter's), then the feature units 6 to 11 on top of rust/resolve.
+- Units 0 to 6 are done. Unit 6 (document and workspace symbols) is the first answered in Rust:
+  the front door feeds every client message to the state mirror in `rust/workspace` and replaces
+  Java's responses with the mirror's answers (ADR-019). Replay: 72/72; fallback rate 92%
+  (518 of 562 client messages still answered by Java).
+- Sessions are recorded on Temurin 21 (ADR-014); use `/usr/lib/jvm/temurin-21-jdk`.
+- Next: unit 7 (definition, typeDefinition) as a provider over the mirror's node index, checked
+  offline like `rust/workspace/tests/sessions.rs` and through the replay. Units 10 and 11 need
+  `getNodeAtLineAndColumn`, which also closes the mirror's known gap (ADR-019).
 
 ## How to check
 

@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 serde_json = "1"
+groovyls-workspace = { path = "../workspace" }
+groovyls-classpath = { path = "../classpath" }
 
 [lints.clippy]
 unwrap_used = "warn"

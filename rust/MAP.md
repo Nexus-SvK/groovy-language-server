@@ -28,6 +28,7 @@ Start a session here, then read [HANDOFF.md](HANDOFF.md) when it exists, [RULES.
 | [016](DECISIONS.md#adr-016-member-order-of-reflection-backed-jdk-types-comes-from-a-recorded-table) | Member order of reflection-backed JDK types from a recorded table |
 | [017](DECISIONS.md#adr-017-do-not-reproduce-groovys-crash-on-trait-and-default-method-implementations) | Do not reproduce Groovy's crash on trait/default-method implementations |
 | [018](DECISIONS.md#adr-018-syntax-errors-come-from-a-port-of-groovys-own-grammar) | Syntax errors come from a port of Groovy's own grammar |
+| [019](DECISIONS.md#adr-019-ported-units-answer-through-a-mirror-of-the-servers-state-java-still-sees-every-message) | Ported units answer through a mirror of the server's state |
 
 ## Units
 
@@ -41,7 +42,7 @@ Order follows dependencies. Each feature unit is a checkpoint (ADR-007).
 | 3 | Front end: class-file reader for JDK and classpath jars, class index | research | done 2026-12-16 (rust/classpath): matches the Groovy/ClassGraph oracle on Temurin 21 except member order of 78 reflection-backed classes and Groovy's own classes; see rust/classpath/DIFFERENCES.md |
 | 4 | Front end: name and type resolution (to what CANONICALIZATION gives the providers) | 2, 3 | done 2026-12-16 (rust/resolve): 87/87 compared oracle cases match exactly, incl. generated inner-class and enum members; 1 case excluded by ADR-017 |
 | 5 | Diagnostics (syntax and resolution errors) | 2, 4 | done 2026-12-17: syntax errors come from a port of Groovy's own grammar and ANTLR runtime (rust/grammar, ADR-018, milestones 5a-5f below) and resolution errors are exact (87/87); all broken files match the Java server except b0055 (ResolveVisitor's abstract-interface instantiation, a resolution check not ported) |
-| 6 | documentSymbol, workspace symbol | 2 | open |
+| 6 | documentSymbol, workspace symbol | 2 | done 2026-12-17: rust/workspace mirrors the server's state (ADR-019) and answers both methods; 44/44 recorded answers match offline (rust/workspace/tests/sessions.rs) and through the front door: 72/72 replay, fallback rate 92% (518 of 562 messages; was 100%). Six new sessions `Manual.symbols.*` (kinds, script, broken_order, disk, range_edit, config) |
 | 7 | definition, typeDefinition | 4 | open |
 | 8 | hover | 4 | open |
 | 9 | references, rename | 4 | open |
@@ -142,8 +143,10 @@ Milestones, each held to an oracle (crate `rust/grammar`):
 
 - `rust/app` (binary `groovy-language-server`) is written by hand rather than scaffolded with
   `rust-anything app front-door`: that scaffolds a clap CLI or an axum server, and this app is an
-  LSP server on stdio (ADR-002). It relays frames byte for byte; `route()` in
-  `rust/app/src/main.rs` is where a ported unit claims its methods.
+  LSP server on stdio (ADR-002). It relays frames byte for byte and gives every client message to
+  the state mirror (`rust/workspace`); `UNITS` in `rust/app/src/main.rs` is where a ported unit
+  claims its methods, whose Rust answers replace Java's responses (ADR-019). Kill switch:
+  `RUST_ANYTHING_UNIT_SYMBOLS=original`.
 - Replay it, with its fallback journal for the fallback rate:
 
   ```sh

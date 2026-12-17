@@ -94,6 +94,13 @@ def workspace_symbol(query):
     return {"method": "workspace/symbol", "params": {"query": query}}
 
 
+def change_range(name, edits, version):
+    """A didChange with ranged edits: [(start, end, text)], positions as from at()."""
+    return {"method": "textDocument/didChange",
+            "params": {"textDocument": {"uri": uri(name), "version": version},
+                       "contentChanges": [{"range": {"start": a, "end": b}, "text": t} for a, b, t in edits]}}
+
+
 def config(classpath):
     return {"method": "workspace/didChangeConfiguration", "params": {"settings": {"groovy": {"classpath": classpath}}}}
 
@@ -208,6 +215,77 @@ COMPLETE_NEW = """class N {
     void run() {
         def m = new HashM
     }
+}
+"""
+
+KINDS = """package kinds
+
+import java.util.function.Supplier
+
+interface Shape { double area() }
+
+enum Color {
+    RED, GREEN { String hex() { '#0f0' } };
+    String hex() { '' }
+}
+
+trait Named { String name }
+
+record Point(int x, int y) { int sum() { x + y } }
+
+@interface Marker { int value() default 1 }
+
+abstract class Base implements Comparable<Base>, Shape {
+    protected int id
+    private String secret = 's'
+    static final int MAX = 3
+    def dyn
+    Base() { }
+    Base(int id) { this.id = id }
+    abstract double area()
+    int compareTo(Base o) { id <=> o.id }
+    static class Nested { int n }
+    class Inner { def outer() { id } }
+    Supplier<String> supplier() { new Supplier<String>() { String get() { 'x' } } }
+}
+
+class Square extends Base {
+    double side
+    double area() { side * side }
+}
+"""
+
+SCRIPT = """def helper(int a) { a * 2 }
+int twice(x) { x * 2 }
+def v = helper(1)
+println twice(v)
+class InScript { def m() {} }
+"""
+
+ALPHA = """class Alpha {
+    def a() {}
+}
+"""
+
+BETA = """class Beta extends Alpha {
+    def b() {}
+}
+"""
+
+LIB = """package lib
+
+class Lib {
+    int answer() { 42 }
+}
+"""
+
+OTHER = """package lib
+
+class Other { def o }
+"""
+
+MAIN = """class Main {
+    def run() { new lib.Lib().answer() }
 }
 """
 
@@ -368,6 +446,42 @@ def sessions():
                                            {"method": "$/cancelRequest", "params": {"id": 99}, "notification": True},
                                            {"method": "textDocument/didSave",
                                             "params": {"textDocument": {"uri": uri("zoo/Dog.groovy")}}}]
+    k = KINDS
+    s["symbols.kinds"] = [open_("kinds/Kinds.groovy", k), document_symbol("kinds/Kinds.groovy"),
+                          workspace_symbol(""), workspace_symbol("A"), workspace_symbol("in"),
+                          workspace_symbol("<init>"), workspace_symbol("zzz")]
+    s["symbols.script"] = [open_("Script.groovy", SCRIPT), document_symbol("Script.groovy"), workspace_symbol("")]
+    broken = ALPHA.replace("def a() {}", "def a( {}")
+    renamed = ALPHA.replace("Alpha", "Alpha2")
+    s["symbols.broken_order"] = [
+        open_("Alpha.groovy", ALPHA), open_("Beta.groovy", BETA),
+        document_symbol("Alpha.groovy"), document_symbol("Beta.groovy"),
+        change("Alpha.groovy", broken, 2),
+        document_symbol("Alpha.groovy"), document_symbol("Beta.groovy"), workspace_symbol("a"),
+        change("Alpha.groovy", renamed, 3),
+        document_symbol("Alpha.groovy"), document_symbol("Beta.groovy"), workspace_symbol(""),
+    ]
+    s["symbols.disk"] = [
+        open_("Main.groovy", MAIN), workspace_symbol(""),
+        open_("lib/Lib.groovy", LIB.replace("answer", "reply")), workspace_symbol(""),
+        close("lib/Lib.groovy"), workspace_symbol(""),
+        document_symbol("lib/Other.groovy"), workspace_symbol("o"),
+    ]
+    r = ALPHA
+    s["symbols.range_edit"] = [
+        open_("Alpha.groovy", r), document_symbol("Alpha.groovy"),
+        change_range("Alpha.groovy", [(at(r, "def a"), at(r, "def a"), "def z() {}\n    ")], 2),
+        document_symbol("Alpha.groovy"),
+        change_range("Alpha.groovy", [(at(r, "Alpha"), at(r, "Alpha", 0, 5), "Gamma"),
+                                       (at(r, "def"), at(r, "def"), "BROKEN")], 3),
+        document_symbol("Alpha.groovy"),
+        change_range("Alpha.groovy", [({"line": 2, "character": 0}, {"line": 2, "character": 999}, "x")], 4),
+        document_symbol("Alpha.groovy"), workspace_symbol(""),
+    ]
+    s["symbols.config"] = [
+        open_("Alpha.groovy", ALPHA), open_("Beta.groovy", BETA), document_symbol("Beta.groovy"),
+        config(["/nonexistent/lib.jar"]), workspace_symbol(""), document_symbol("Alpha.groovy"),
+    ]
     return s
 
 
@@ -404,6 +518,11 @@ def main():
     with open(os.path.join(disk, "FromDisk.groovy"), "w") as f:
         f.write(ON_DISK)
     build_widget_jar(os.path.join(OUT, "Manual.config.classpath_jar.files", "lib", "widget.jar"))
+    lib = os.path.join(OUT, "Manual.symbols.disk.files", "src", "main", "groovy", "lib")
+    os.makedirs(lib)
+    for name, text in (("Lib.groovy", LIB), ("Other.groovy", OTHER)):
+        with open(os.path.join(lib, name), "w") as f:
+            f.write(text)
     print(f"wrote {len(sessions())} sessions to {os.path.normpath(OUT)}")
 
 

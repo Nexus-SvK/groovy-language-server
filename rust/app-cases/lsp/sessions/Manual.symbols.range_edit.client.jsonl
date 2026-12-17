@@ -1,0 +1,9 @@
+{"method": "textDocument/didOpen", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "languageId": "groovy", "version": 1, "text": "class Alpha {\n    def a() {}\n}\n"}}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "version": 2}, "contentChanges": [{"range": {"start": {"line": 1, "character": 4}, "end": {"line": 1, "character": 4}}, "text": "def z() {}\n    "}]}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "version": 3}, "contentChanges": [{"range": {"start": {"line": 0, "character": 6}, "end": {"line": 0, "character": 11}}, "text": "Gamma"}, {"range": {"start": {"line": 1, "character": 4}, "end": {"line": 1, "character": 4}}, "text": "BROKEN"}]}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "textDocument/didChange", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy", "version": 4}, "contentChanges": [{"range": {"start": {"line": 2, "character": 0}, "end": {"line": 2, "character": 999}}, "text": "x"}]}}
+{"method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": "{root}/src/main/groovy/Alpha.groovy"}}}
+{"method": "workspace/symbol", "params": {"query": ""}}
